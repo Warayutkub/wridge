@@ -112,6 +112,10 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
     log(`  ${hello.editorType === "figjam" ? "FigJam" : "Figma"} file: ${hello.fileName}`);
   }
 
+  // What the plugin window shows besides "wridge": the npm edition says so; the app adds nothing (so its
+  // messages stay as the Rust server's).
+  const tag = edition === "app" ? {} : { edition };
+
   // Until it is paired a window may only say hello (with its token) and try a code.
   function onUnpaired(socket, msg) {
     const w = waiting.get(socket);
@@ -120,13 +124,13 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
       if (pairing.isPaired(msg.token)) return admit(socket, msg, w.at);
       const c = pairing.code();
       log(c ? `  Figma plugin needs pairing — code ${c.code} (also on http://localhost:${httpPort})` : `  Figma plugin needs pairing — locked for ${pairing.lockedFor()} s after wrong codes`);
-      return socket.send(JSON.stringify(c ? { type: "pair" } : { type: "pair", error: "locked", seconds: pairing.lockedFor() }));
+      return socket.send(JSON.stringify(c ? { type: "pair", ...tag } : { type: "pair", error: "locked", seconds: pairing.lockedFor(), ...tag }));
     }
     if (msg.type === "pair" && w.hello) {
       const r = pairing.tryCode(msg.code);
       if (!r.token) {
         log(`  Figma plugin pairing: ${r.error === "locked" ? `wrong code, locked for ${r.seconds} s` : "wrong code"}`);
-        return socket.send(JSON.stringify({ type: "pair", ...r }));
+        return socket.send(JSON.stringify({ type: "pair", ...r, ...tag }));
       }
       log("  Figma plugin paired with this computer");
       socket.send(JSON.stringify({ type: "paired", token: r.token }));
@@ -204,7 +208,7 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
   // Status for every plugin window (paused, dashboard link, and whether the AI is using that file).
   function notifyPlugin() {
     for (const socket of plugins.keys()) {
-      if (isOpen(socket)) socket.send(JSON.stringify({ type: "status", paused: state.paused, dashboard: `http://localhost:${httpPort}`, active: socket === plugin, files: plugins.size }));
+      if (isOpen(socket)) socket.send(JSON.stringify({ type: "status", paused: state.paused, dashboard: `http://localhost:${httpPort}`, active: socket === plugin, files: plugins.size, ...tag }));
     }
   }
 

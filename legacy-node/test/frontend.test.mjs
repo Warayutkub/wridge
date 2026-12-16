@@ -90,6 +90,7 @@ test("wridge-frontend: hub, forwarding, takeover, and only the frontend's tools,
   const b = await startAI("second");
   assert.match(text(await call(b, "get_document_info")), /not connected/);
   const plugin = await startFakePlugin(WS, { fileName: "Shop" });
+  assert.equal(plugin.statuses.at(-1).edition, "frontend", "the plugin window is told it is the npm edition");
   const info = JSON.parse(text(await call(b, "get_document_info")));
   assert.equal(info.fileName, "Shop");
   assert.equal(JSON.parse(text(await call(a, "get_document_info"))).fileName, "Shop");

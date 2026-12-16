@@ -124,7 +124,9 @@ test("an unpaired plugin window gets no commands until it types the code", async
   const paired = await a.next();
   assert.equal(paired.type, "paired");
   assert.equal(pairing.isPaired(paired.token), true);
-  assert.equal((await a.next()).type, "status");
+  const status = await a.next();
+  assert.equal(status.type, "status");
+  assert.equal("edition" in status, false, "the app edition adds nothing to what the plugin gets");
   assert.equal(bridge.pluginConnected(), true);
   assert.equal(bridge.pairingInfo(), null);
   assert.deepEqual(bridge.openFiles(), [{ fileName: "Shop", editorType: "figma", active: true }]);
