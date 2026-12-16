@@ -439,6 +439,8 @@ async function init(argv, { root, version }) {
 Next
   1. Commit package.json, package-lock.json${ok.length ? ` and ${ok.map((w) => w.file).join(", ")}` : ""}.
      Teammates run npm install; their AI app finds wridge when it opens this folder${ok.some((w) => w.id === "claude-code") ? "\n     (Claude Code asks once whether to use the project's servers: say yes)" : ""}.
+     Any other AI app: in its project MCP settings add a server named wridge, command node,
+     args node_modules/@warayut/wridge/bin.mjs (GitHub Copilot CLI already reads .mcp.json).
   2. Open a new session in your AI app here.
   3. Figma plugin, once per computer: in the Figma app, Plugins → Development → Import plugin from manifest…
      ${plugin}

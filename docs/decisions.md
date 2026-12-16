@@ -38,3 +38,4 @@ Decision: Publish the npm edition (D-8) as `@warayut/wridge` (`npx -y @warayut/w
 
 ## D-10 · 2026-12-16 · npm wridge installs for a computer or for a project
 Decision: Two ways besides plain npx: `npm install -g @warayut/wridge` + `wridge setup` (a local page with buttons that add wridge to Claude Code, Cursor, VS Code or Claude Desktop for this computer), and `npx @warayut/wridge init` in a project (devDependency + project config files that call `node` directly, so one file works on Windows and macOS, shared through git). Skills stay in the package. The Figma plugin has one place per computer (`~/.wridge/figma-plugin`), refreshed on start when newer. Plan: docs/plans/wridge-npm-install.md.
+Update 2026-12-16: setup works with any MCP app (the user didn't want a fixed list): one table of apps it can add itself to (11 so far, JSON or TOML), and for every other app the values, JSON and a message for its AI to paste.

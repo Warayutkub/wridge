@@ -73,8 +73,14 @@ function places(platform) {
   const appData = test ? join(home, "AppData", "Roaming") : (process.env.APPDATA ?? join(home, "AppData", "Roaming"));
   const xdg = test ? join(home, ".config") : (process.env.XDG_CONFIG_HOME ?? join(home, ".config"));
   const support = platform === "win32" ? appData : platform === "darwin" ? join(home, "Library", "Application Support") : xdg;
-  return { home, appData, support, xdg, env: (name) => (test ? undefined : process.env[name]) };
+  return { platform, home, appData, support, xdg, env: (name) => (test ? undefined : process.env[name]) };
 }
+
+const codexDir = (p) => p.env("CODEX_HOME") ?? join(p.home, ".codex");
+const copilotDir = (p) => p.env("COPILOT_HOME") ?? join(p.home, ".copilot");
+const kiroDir = (p) => p.env("KIRO_HOME") ?? join(p.home, ".kiro");
+const devinDir = (p) => join(p.platform === "win32" ? p.appData : p.xdg, "devin");
+const windsurfDir = (p) => join(p.home, ".codeium", "windsurf");
 
 // how an entry looks
 const plain = (cmd) => ({ command: cmd.command, args: cmd.args });
@@ -87,7 +93,20 @@ export const APP_LIST = [
   { id: "claude-desktop", name: "Claude Desktop", platforms: ["win32", "darwin"], file: (p) => join(p.support, "Claude", "claude_desktop_config.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.support, "Claude")] },
   { id: "cursor", name: "Cursor", file: (p) => join(p.home, ".cursor", "mcp.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.home, ".cursor")] },
   { id: "vscode", name: "VS Code", file: (p) => join(p.support, "Code", "User", "mcp.json"), key: "servers", entry: typed, found: (p) => [join(p.support, "Code", "User")] },
+  // TOML; CODEX_HOME moves the folder
+  { id: "codex", name: "Codex", format: "toml", file: (p) => join(codexDir(p), "config.toml"), key: "mcp_servers", entry: plain, found: (p) => [codexDir(p)] },
+  // the IDE and the agy CLI share one file (~/.gemini is also Gemini CLI's: detect each by its own files)
+  { id: "antigravity", name: "Antigravity", file: (p) => join(p.home, ".gemini", "config", "mcp_config.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.home, ".gemini", "config"), join(p.home, ".gemini", "antigravity")] },
+  { id: "gemini-cli", name: "Gemini CLI", file: (p) => join(p.home, ".gemini", "settings.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.home, ".gemini", "settings.json")] },
+  // VS Code is moving its user-wide MCP list to this file too; COPILOT_HOME moves the folder
+  { id: "copilot-cli", name: "GitHub Copilot CLI", file: (p) => join(copilotDir(p), "mcp-config.json"), key: "mcpServers", entry: (cmd) => ({ type: "local", command: cmd.command, args: cmd.args, tools: ["*"] }), found: (p) => [copilotDir(p)] },
+  // Windsurf is now Devin Desktop: its own file when that folder exists, else the older Windsurf file it still reads
+  { id: "windsurf", name: "Windsurf (Devin Desktop)", file: (p) => (existsSync(devinDir(p)) || !existsSync(windsurfDir(p)) ? join(devinDir(p), "mcp_config.json") : join(windsurfDir(p), "mcp_config.json")), key: "mcpServers", entry: plain, found: (p) => [devinDir(p), windsurfDir(p)] },
+  { id: "kiro", name: "Kiro", file: (p) => join(kiroDir(p), "settings", "mcp.json"), key: "mcpServers", entry: plain, found: (p) => [kiroDir(p)] },
+  { id: "lm-studio", name: "LM Studio", file: (p) => join(p.home, ".lmstudio", "mcp.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.home, ".lmstudio")] },
 ];
+// Apps wridge can't safely change for you (a list in YAML, a shape that differs between versions, a path the
+// docs don't pin down) — Zed, Cline, Continue, Goose, opencode and the rest — use genericSetup's values.
 
 /** The apps for this computer, with their files and whether each has been used here. */
 export function aiApps({ platform = process.platform } = {}) {
@@ -313,8 +332,9 @@ Keep every other setting as it is. Then tell me how to reload you so the wridge 
 // project's own copy (a devDependency), never `npx` (which needs `cmd /c` on Windows and breaks on macOS).
 const BIN_IN_PROJECT = "node_modules/@warayut/wridge/bin.mjs";
 export const PROJECT_APPS = [
-  // Claude Code starts project servers in the project folder; it asks once before using them
-  { id: "claude-code", name: "Claude Code", file: ".mcp.json", key: "mcpServers", entry: { type: "stdio", command: "node", args: [BIN_IN_PROJECT] } },
+  // Claude Code starts project servers in the project folder and asks once before using them; GitHub Copilot
+  // CLI reads this file too (no "type": each reads a plain command entry as a local one)
+  { id: "claude-code", name: "Claude Code", file: ".mcp.json", key: "mcpServers", entry: { command: "node", args: [BIN_IN_PROJECT] } },
   // Cursor: ${workspaceFolder} is the folder that holds .cursor/
   { id: "cursor", name: "Cursor", file: ".cursor/mcp.json", key: "mcpServers", entry: { command: "node", args: [`\${workspaceFolder}/${BIN_IN_PROJECT}`] } },
   // VS Code: cwd is the workspace folder anyway; said so for older versions

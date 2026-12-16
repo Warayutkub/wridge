@@ -169,7 +169,7 @@
   const $ = (id) => document.getElementById(id);
   const { esc, toast, setLoading, confirmDialog, copy } = window.ui;
   const SECRET = new URLSearchParams(location.search).get('t') ?? '';
-  const ICON = { 'claude-code': 'CC', cursor: 'Cu', vscode: 'VS', 'claude-desktop': 'CD' };
+  const ICON = { 'claude-code': 'CC', 'claude-desktop': 'CD', cursor: 'Cu', vscode: 'VS', codex: 'Cx', antigravity: 'Ag', 'gemini-cli': 'Gm', 'copilot-cli': 'GH', windsurf: 'Ws', kiro: 'Ki', 'lm-studio': 'LM' };
   const WHY = { 'not-json': 'ไฟล์นี้มีคอมเมนต์หรือเขียนไม่ตรงรูปแบบ JSON', 'not-object': 'ไฟล์นี้ไม่ใช่ JSON แบบที่แอปใช้', read: 'เปิดไฟล์นี้ไม่ได้' };
   let state = null;
   let shown = false;

@@ -139,7 +139,7 @@ test("init: the project's files, for Windows and macOS alike, keeping what was t
 
   const written = await initProject({ dir, apps: ["claude-code", "cursor", "vscode"], version: "1.12.0", install: false });
   assert.deepEqual(written.map((w) => w.file), [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"]);
-  assert.deepEqual(readJson(join(dir, ".mcp.json")), { mcpServers: { wridge: { type: "stdio", command: "node", args: ["node_modules/@warayut/wridge/bin.mjs"] } } });
+  assert.deepEqual(readJson(join(dir, ".mcp.json")), { mcpServers: { wridge: { command: "node", args: ["node_modules/@warayut/wridge/bin.mjs"] } } });
   assert.deepEqual(readJson(join(dir, ".cursor", "mcp.json")).mcpServers.wridge.args, ["${workspaceFolder}/node_modules/@warayut/wridge/bin.mjs"]);
   const vs = readJson(join(dir, ".vscode", "mcp.json"));
   assert.deepEqual(vs.servers.db, { command: "db" });
@@ -206,4 +206,47 @@ test("any other MCP app: the values, the common JSON, one command line and a mes
   assert.deepEqual(JSON.parse(g.json), { mcpServers: { wridge: { command: "C:\\Program Files\\nodejs\\node.exe", args: ["C:\\npm\\bin.mjs"] } } });
   assert.match(g.prompt, /name: wridge/);
   assert.match(g.prompt, /user-wide/);
+});
+
+test("every app in the list: its own file under the home folder, its own entry, found by its own folders", async () => {
+  const { addToApp, aiApps, appState } = await import("../install.mjs");
+  const home = mkdtempSync(join(tmpdir(), "wridge-apps-home-"));
+  const saved = process.env.WRIDGE_SETUP_HOME;
+  process.env.WRIDGE_SETUP_HOME = home;
+  after(() => rmSync(home, { recursive: true, force: true }));
+  try {
+    const cmd = { command: "/usr/bin/node", args: ["/npm/bin.mjs"] };
+    mkdirSync(join(home, ".gemini", "config"), { recursive: true }); // Antigravity, not Gemini CLI
+    mkdirSync(join(home, ".codeium", "windsurf"), { recursive: true }); // an older Windsurf
+    const apps = Object.fromEntries(aiApps({ platform: "win32" }).map((a) => [a.id, a]));
+    assert.deepEqual(Object.keys(apps), ["claude-code", "claude-desktop", "cursor", "vscode", "codex", "antigravity", "gemini-cli", "copilot-cli", "windsurf", "kiro", "lm-studio"]);
+    assert.equal(aiApps({ platform: "linux" }).some((a) => a.id === "claude-desktop"), false);
+    assert.equal(apps.antigravity.found, true);
+    assert.equal(apps["gemini-cli"].found, false);
+    assert.equal(apps.windsurf.file, join(home, ".codeium", "windsurf", "mcp_config.json"));
+    const want = {
+      codex: [join(home, ".codex", "config.toml")],
+      antigravity: [join(home, ".gemini", "config", "mcp_config.json"), "mcpServers", { command: cmd.command, args: cmd.args }],
+      "gemini-cli": [join(home, ".gemini", "settings.json"), "mcpServers", { command: cmd.command, args: cmd.args }],
+      "copilot-cli": [join(home, ".copilot", "mcp-config.json"), "mcpServers", { type: "local", command: cmd.command, args: cmd.args, tools: ["*"] }],
+      windsurf: [join(home, ".codeium", "windsurf", "mcp_config.json"), "mcpServers", { command: cmd.command, args: cmd.args }],
+      kiro: [join(home, ".kiro", "settings", "mcp.json"), "mcpServers", { command: cmd.command, args: cmd.args }],
+      "lm-studio": [join(home, ".lmstudio", "mcp.json"), "mcpServers", { command: cmd.command, args: cmd.args }],
+    };
+    for (const [id, [file, key, entry]] of Object.entries(want)) {
+      assert.equal(apps[id].file, file, id);
+      addToApp(apps[id], cmd);
+      if (key) assert.deepEqual(readJson(file)[key].wridge, entry, id);
+      assert.equal(appState(apps[id], cmd).status, "on", id);
+    }
+    assert.match(readFileSync(want.codex[0], "utf8"), /^\[mcp_servers\.wridge\]\ncommand = "\/usr\/bin\/node"\nargs = \["\/npm\/bin\.mjs"\]\n$/);
+    // once Devin Desktop's own folder exists, Windsurf's row uses it
+    mkdirSync(join(home, "AppData", "Roaming", "devin"), { recursive: true });
+    assert.equal(aiApps({ platform: "win32" }).find((a) => a.id === "windsurf").file, join(home, "AppData", "Roaming", "devin", "mcp_config.json"));
+    assert.equal(aiApps({ platform: "darwin" }).find((a) => a.id === "windsurf").file, join(home, ".codeium", "windsurf", "mcp_config.json"), "macOS: no ~/.config/devin yet");
+    mkdirSync(join(home, ".config", "devin"), { recursive: true });
+    assert.equal(aiApps({ platform: "darwin" }).find((a) => a.id === "windsurf").file, join(home, ".config", "devin", "mcp_config.json"));
+  } finally {
+    process.env.WRIDGE_SETUP_HOME = saved;
+  }
 });
