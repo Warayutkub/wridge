@@ -27,7 +27,7 @@ import * as appTools from "./tools-app.mjs";
 
 const WS_PORT = Number(process.env.WARA_PORT ?? 3155); // wridge: 3155/3156, so wara-bridge (3055/3056) can run at the same time
 const HTTP_PORT = Number(process.env.WARA_HTTP_PORT ?? 3156);
-const VERSION = "1.10.3";
+const VERSION = "1.11.0";
 const HERE = dirname(fileURLToPath(import.meta.url));
 // The pages live in ../web, shared with the Rust server that replaces this one.
 const WEB = join(HERE, "..", "web");
