@@ -167,5 +167,5 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 5. ทำระบบรหัสจับคู่ก่อนแจก
 6. ที่อยู่: repo เดิม โฟลเดอร์ `packages/frontend/` (มีแค่ entry + build + README; ของจริงหยิบจาก legacy-node / figma-plugin / skills ตอน build; dist ไม่เข้า git; เวอร์ชันอ่านจากแอป)
 7. publish: ผมเตรียม + `--dry-run` + ลอง `npm pack` จริง; คุณกด `npm publish` ด้วยบัญชีตัวเอง (2FA); อีเมลบัญชี npm จะโชว์ในข้อมูลแพ็กเกจ
-8. (หน้าควบคุม, Skills, Motion, ตั้งค่า plugin) อยู่ใน F2
-9. รวดเดียว แล้วหยุดก่อน F4
+8. หน้า localhost แบบย่อ (หน้าควบคุม, Skills, Motion, ตั้งค่า plugin) อยู่ใน F2
+9. ทำต่อถึง F3 รวดเดียว แล้วหยุดก่อน F4
