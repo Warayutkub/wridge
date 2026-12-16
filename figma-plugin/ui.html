@@ -130,7 +130,7 @@
         ? ['busy', 'Connecting…', 'busy', 'Looking', 'Looking for wridge on localhost:3155', false, '']
         : ['off', 'Not running', 'wait', 'Not connected', 'wridge isn’t answering on localhost:3155', false, ''];
     }
-    if (pairing) return ['wait', 'Pair once', 'wait', 'Pair with this computer', 'wridge asks once which Figma it may work with', false, ''];
+    if (pairing) return ['wait', 'Pair once', 'wait', 'Pair with this computer', 'Once per computer, so only your own Figma takes commands', false, ''];
     if (paused) return ['wait', 'Paused', 'paused', 'Paused', 'Paused from wridge — AI commands wait until you resume', false, ''];
     if (files > 1 && !active) return ['wait', 'Standing by', 'wait', 'Standing by', 'Your AI is working in another file. It can switch here with use_file.', false, ''];
     if (running.size) return ['ok', 'Connected', 'busy', 'Working', [...running.values()].pop(), true, 'now'];
@@ -198,6 +198,7 @@
         pairing = { error: msg.error ?? null, seconds: msg.seconds };
         render();
         if (first) $('code').focus();
+        else if (msg.error) $('code').select(); // ready to type it again
         return;
       }
       if (msg.type === 'paired') {
