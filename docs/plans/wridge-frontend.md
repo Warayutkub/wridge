@@ -16,13 +16,14 @@ claude mcp add wridge -- npx -y wridge-frontend
 - เครื่องมือ Figma ทั้งหมด: อ่าน, สร้าง, แก้, `design_map`, `get_tokens`, `get_design_context`, motion, FigJam
 - skill ออกแบบ
 - skill ทำหน้าเว็บ/แอปจากดีไซน์
+- หน้า localhost (`http://localhost:3156`) แบบย่อของแอป
 
 **ไม่มี** (ยังเป็นของแอปเต็มตัว)
 - code graph
 - project memory
 - tasks และ reports
 - load test
-- หน้า dashboard
+- หน้า Tasks, Reports, Brain, Code graph, Data, Flows, GitHub และ Settings ของแอป
 
 ## ทำจากอะไร
 - ใช้ **Node engine (`legacy-node/`)** ที่มีอยู่แล้ว
@@ -51,6 +52,13 @@ claude mcp add wridge -- npx -y wridge-frontend
 - ส่วนที่รุ่น frontend ใช้แทนครอบด้วย `<!-- frontend -->…<!-- /frontend -->` เช่น "ค้นในโปรเจกต์ (grep) หา component ที่มีอยู่ก่อนสร้างใหม่"
 - ตอน build แพ็กเกจ ตัดส่วนที่ไม่ใช่ของรุ่นนั้นออก ส่วนแอปตัดส่วน `frontend` ออก
 - ผลคือ skill ไม่แตกเป็นสองชุด
+
+## หน้า localhost (เพิ่ม 2026-12-16)
+เปิดที่ `http://localhost:3156` เหมือนแอป ใช้หน้าเดิมของแอป (`web/`) แล้วซ่อนเมนูที่รุ่นนี้ไม่มี ไม่เขียนใหม่
+- **มี:** หน้าควบคุม (plugin ต่อไหม, ไฟล์ Figma ไหน, AI กี่ตัว, คำสั่งล่าสุด), Skills 18 ตัว (อ่านอย่างเดียว), Motion (ถ้าไม่พึ่งของแอป), วิธีลง plugin + รหัสจับคู่ (F3)
+- **ไม่มี:** Tasks, Reports, Brain, Code graph, Data, Flows, GitHub, Settings ของแอป
+- **เปิดยังไง:** server เปิดหน้าให้เองตอน AI เริ่ม แต่ไม่เด้งเบราว์เซอร์ คนพิมพ์ `npx wridge-frontend open` หรือเปิดลิงก์เอง ถ้าแอปเปิดอยู่ หน้า 3156 เป็นของแอป
+- **ความปลอดภัย:** bind `127.0.0.1` และใช้ตัวกัน Host/Origin ชุดเดิม
 
 ## เครื่องมือที่ใส่
 - **ใส่:** ทุกตัวใน `tools.mjs` ที่คุยกับ Figma รวมถึง `map_component` / `get_component_map` ซึ่งเขียนแค่ไฟล์ JSON ในโปรเจกต์ ไม่ใช้ฐานข้อมูล
@@ -142,7 +150,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 | ระยะ | งาน | ได้อะไร |
 |---|---|---|
 | F1 แยก engine | แยกเครื่องมือแอปออกจาก `tools.mjs`, เพิ่ม profile `frontend`, ใส่เครื่องหมายแยกรุ่นใน skill และ AI_GUIDE | แอปทำงานเหมือนเดิม และ parity ผ่าน |
-| F2 แพ็กเกจ | `packages/frontend`: entry, ศูนย์กลาง/ส่งต่อ, build, README | `npm pack` แล้วใช้กับ Claude Code บนเครื่องนี้ได้ |
+| F2 แพ็กเกจ | `packages/frontend`: entry, ศูนย์กลาง/ส่งต่อ, build, README, หน้า localhost แบบย่อ | `npm pack` แล้วใช้กับ Claude Code บนเครื่องนี้ได้ |
 | F3 จับคู่ | ระบบรหัสจับคู่ใน server ทั้ง Node และ Rust และใน plugin | แอปกับ npm ปลอดภัยเท่ากัน |
 | F4 plugin สาธารณะ | manifest สำหรับเผยแพร่ (localhost + reasoning, ปิด private API), เทสแบบ dev ก่อน | ไฟล์พร้อมส่งรีวิว ⏸ คุณกดส่งบน Figma |
 | F5 ออกของ | เทส Linux, ออกพร้อมแอป 1.11.0 | ⏸ คุณกด `npm publish` และ Publish release |
@@ -159,3 +167,5 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 5. ทำระบบรหัสจับคู่ก่อนแจก
 6. ที่อยู่: repo เดิม โฟลเดอร์ `packages/frontend/` (มีแค่ entry + build + README; ของจริงหยิบจาก legacy-node / figma-plugin / skills ตอน build; dist ไม่เข้า git; เวอร์ชันอ่านจากแอป)
 7. publish: ผมเตรียม + `--dry-run` + ลอง `npm pack` จริง; คุณกด `npm publish` ด้วยบัญชีตัวเอง (2FA); อีเมลบัญชี npm จะโชว์ในข้อมูลแพ็กเกจ
+8. (หน้าควบคุม, Skills, Motion, ตั้งค่า plugin) อยู่ใน F2
+9. รวดเดียว แล้วหยุดก่อน F4
