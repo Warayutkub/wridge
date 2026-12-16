@@ -22,7 +22,7 @@ Your files, notes and code stay on your computer; the server only listens on loc
 
 1. Download `wridge_x.y.z_x64-setup.exe` from [Releases](https://github.com/Warayutkub/wridge/releases) and run it. Windows may warn that the publisher is unknown: choose **More info → Run anyway**.
 2. Open wridge (the cat in the tray) and press **Start server**.
-3. In Figma desktop: **Plugins → Development → Import plugin from manifest…**, pick `manifest.json` from the folder shown in wridge → Settings → Figma plugin, then run **Plugins → Development → wridge** in your file.
+3. In Figma desktop: **Plugins → Development → Import plugin from manifest…**, pick `manifest.json` from the folder shown in wridge → Settings → Figma plugin, then run **Plugins → Development → wridge** in your file. The first time, the plugin asks for a 6-digit code: type the one wridge shows (in its window, on http://localhost:3156, or from your AI). This pairs the plugin with your computer once.
 4. In wridge → Settings → Connect an AI, press **Set up Claude Code**.
 
 ## Repository
