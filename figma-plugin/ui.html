@@ -66,6 +66,9 @@
   .pair input[aria-invalid="true"] { border-color: var(--danger); }
   .pair .msg { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
   .pair .msg.bad { color: var(--danger); }
+  .pair .show-code { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; transition: opacity .15s; }
+  .pair .show-code:hover { opacity: .75; }
+  .pair .show-code:disabled { color: var(--muted); text-decoration: none; cursor: default; }
   .primary { background: var(--ink); color: var(--bg); }
   .primary:hover { opacity: .88; }
   .primary:disabled { opacity: .45; cursor: default; }
@@ -95,11 +98,12 @@
   </div>
   <div class="hint" id="hint" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v7.5M14.6 5.4a6.6 6.6 0 1 1-9.2 0" stroke="#77736B" stroke-width="1.4" stroke-linecap="round"/></svg><span>Open the wridge app and press Start server — or, with wridge from npm, open your AI app. This window connects by itself.</span></div>
   <form class="pair" id="pair" hidden autocomplete="off">
-    <p class="msg" id="pair-msg">Type the 6-digit code your AI gives you. It is also on the wridge dashboard (localhost:3156).</p>
+    <p class="msg" id="pair-msg">Type the 6-digit code your AI gives you, or press Show the code.</p>
     <div class="pair-row">
       <input id="code" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="Pairing code" aria-describedby="pair-msg">
       <button class="primary" id="pair-btn" type="submit" disabled>Pair</button>
     </div>
+    <button class="show-code" id="show-code" type="button">Show the code</button>
   </form>
   <div class="actions">
     <button class="secondary" id="primary" disabled>Try again</button>
@@ -160,9 +164,9 @@
     if (pairing) {
       const msg = $('pair-msg');
       msg.classList.toggle('bad', Boolean(pairing.error));
-      msg.textContent = pairing.error === 'wrong' ? 'That code is not right. Check it with your AI (or localhost:3156) and type it again.'
-        : pairing.error === 'locked' ? `Too many wrong codes. Wait ${pairing.seconds ?? 60} s, then ask your AI for the new code.`
-        : 'Type the 6-digit code your AI gives you. It is also on the wridge dashboard (localhost:3156).';
+      msg.textContent = pairing.error === 'wrong' ? 'That code is not right. Press Show the code to check it, then type it again.'
+        : pairing.error === 'locked' ? `Too many wrong codes. Wait ${pairing.seconds ?? 60} s, then press Show the code for the new one.`
+        : 'Type the 6-digit code your AI gives you, or press Show the code.';
       $('code').setAttribute('aria-invalid', pairing.error === 'wrong' ? 'true' : 'false');
       $('pair-btn').disabled = $('code').value.replace(/\D/g, '').length !== 6;
     }
@@ -271,6 +275,15 @@
     }
   };
   $('close').onclick = () => toPlugin({ type: 'close' });
+  // opens the page with the code: the dashboard in the browser (npm), or the wridge app's window
+  $('show-code').onclick = () => {
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: 'show-app' }));
+    const b = $('show-code');
+    b.disabled = true;
+    b.textContent = 'Opening…';
+    setTimeout(() => { b.disabled = false; b.textContent = 'Show the code'; }, 3000);
+  };
   $('code').oninput = () => { $('pair-btn').disabled = $('code').value.replace(/\D/g, '').length !== 6; };
   $('pair').onsubmit = (e) => {
     e.preventDefault();

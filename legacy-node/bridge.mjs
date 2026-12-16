@@ -116,9 +116,17 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
   // messages stay as the Rust server's).
   const tag = edition === "app" ? {} : { edition };
 
-  // Until it is paired a window may only say hello (with its token) and try a code.
+  // Until it is paired a window may only say hello (with its token), try a code, and ask to see the code.
+  let lastShowCode = 0;
   function onUnpaired(socket, msg) {
     const w = waiting.get(socket);
+    if (msg.type === "show-app" && w.hello) {
+      // the plugin's "Show the code": opens the page that shows it (the dashboard, or the app's window).
+      // At most once every 3 s, so a web page that opened this port can't keep opening windows.
+      if (Date.now() - lastShowCode < 3000) return;
+      lastShowCode = Date.now();
+      return onShowApp();
+    }
     if (msg.type === "hello") {
       w.hello = msg;
       if (pairing.isPaired(msg.token)) return admit(socket, msg, w.at);

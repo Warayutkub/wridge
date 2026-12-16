@@ -7,15 +7,15 @@
 // Run by packages/frontend/bin.mjs: main(argv, { root }) — root holds skills/, AI_GUIDE.md, web/, figma-plugin/.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { createBridge } from "./bridge.mjs";
 import { FRONTEND_SKILLS } from "./editions.mjs";
+import { copyPlugin, ensurePlugin, pluginDir } from "./install.mjs";
 import { editionText } from "./skills.mjs";
 
 const WS_PORT = Number(process.env.WARA_PORT ?? 3155);
@@ -24,7 +24,6 @@ const HOST = `127.0.0.1:${HTTP_PORT}`;
 const DASHBOARD = `http://localhost:${HTTP_PORT}`;
 // Tools that answer from this package itself, also when another process is the hub.
 const LOCAL_TOOLS = new Set(["get_skill", "describe_tool"]);
-const PLUGIN_FILES = ["manifest.json", "code.js", "ui.html"];
 
 const log = (...args) => console.error(`[wridge ${new Date().toLocaleTimeString("en-GB")}]`, ...args);
 const textResult = (text, isError = false) => ({ content: [{ type: "text", text }], ...(isError ? { isError: true } : {}) });
@@ -361,19 +360,15 @@ export function createFrontend({ root, version, profile = "core", session = `fro
 
 // ---- commands ----
 
-function copyPlugin(root) {
-  const from = join(root, "figma-plugin");
-  const to = join(homedir(), ".wridge", "figma-plugin");
-  const missing = PLUGIN_FILES.filter((f) => !existsSync(join(from, f)));
-  if (missing.length) throw new Error(`The plugin files are missing from this package (${missing.join(", ")}).`);
-  mkdirSync(to, { recursive: true });
-  for (const f of PLUGIN_FILES) copyFileSync(join(from, f), join(to, f));
-  return join(to, "manifest.json");
-}
-
 async function serveStdio({ root, version, profile }) {
   // stdout is the MCP channel: anything else printed there would break it.
   console.log = (...args) => console.error(...args);
+  // the plugin copy Figma imports: brought up to this version, so updating wridge updates the plugin too
+  try {
+    if (ensurePlugin(root, version) === "copied") log(`Figma plugin ${version} is in ${pluginDir()} (reopen it in Figma to use it)`);
+  } catch (err) {
+    log(`couldn't update the Figma plugin in ${pluginDir()}: ${err.message}`);
+  }
   const fe = createFrontend({ root, version, profile });
   await fe.connect();
   const server = fe.bridge.createMcpServer(profile, { run: (t, args) => fe.run(t, args) });
@@ -404,8 +399,8 @@ export async function main(argv, { root, version }) {
     case "mcp":
       return serveStdio({ root, version, profile });
     case "plugin": {
-      const manifest = copyPlugin(root);
-      console.log(`The wridge Figma plugin is in ${join(homedir(), ".wridge", "figma-plugin")}
+      const manifest = copyPlugin(root, version);
+      console.log(`The wridge Figma plugin is in ${pluginDir()}
 
 Add it once, in the Figma desktop app (Windows or Mac):
   1. Open any design file.

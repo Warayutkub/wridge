@@ -142,3 +142,21 @@ test("an unpaired plugin window gets no commands until it types the code", async
   assert.equal(bridge.openFiles().length, 2);
   assert.equal(bridge.pairingInfo().waiting, 1);
 });
+
+test("a window waiting to pair may ask to see the code: after its hello, at most once every 3 s", async () => {
+  let shown = 0;
+  const bridge = createBridge({ httpPort: 4976, version: "test", guidePath: "none", skillsDir: "none", pairing: createPairing({ file: tempFile() }), onShowApp: () => shown++ });
+  await new Promise((r) => bridge.wsHttp.listen(4975, "127.0.0.1", r));
+  const ws = new WebSocket("ws://127.0.0.1:4975");
+  after(() => { ws.close(); bridge.closePlugins("test over"); });
+  const first = new Promise((r) => ws.once("message", (raw) => r(JSON.parse(raw.toString()))));
+  await new Promise((r, j) => { ws.once("open", r); ws.once("error", j); });
+  ws.send(JSON.stringify({ type: "show-app" })); // before its hello: ignored
+  ws.send(JSON.stringify({ type: "hello", fileName: "Shop", editorType: "figma" }));
+  assert.deepEqual(await first, { type: "pair" });
+  ws.send(JSON.stringify({ type: "show-app" }));
+  ws.send(JSON.stringify({ type: "show-app" })); // too soon: ignored
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(shown, 1);
+  assert.equal(bridge.pluginConnected(), null, "asking to see the code does not pair it");
+});

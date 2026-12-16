@@ -2,7 +2,10 @@
 // the repo), the first becomes the hub, the second sends its calls there; when the first closes, the second
 // takes over. Spare ports (never the user's 3155/3156) and a fake plugin window.
 import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -14,16 +17,19 @@ const BIN = fileURLToPath(new URL("../../packages/frontend/bin.mjs", import.meta
 const WS = 4755;
 const HTTP = 4756;
 const PAIRING = testPairingFile(); // the servers below know the fake plugin's token
+const HOME = mkdtempSync(join(tmpdir(), "wridge-home-")); // never the real ~/.wridge
+const VERSION = JSON.parse(readFileSync(new URL("../../src-tauri/tauri.conf.json", import.meta.url), "utf8")).version;
 const open = [];
 after(async () => {
   for (const c of open) await c.close().catch(() => {});
+  rmSync(HOME, { recursive: true, force: true });
 });
 
 async function startAI(name, { ws = WS, http = HTTP } = {}) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [BIN],
-    env: { ...process.env, WARA_PORT: String(ws), WARA_HTTP_PORT: String(http), WRIDGE_PAIRING_FILE: PAIRING },
+    env: { ...process.env, WARA_PORT: String(ws), WARA_HTTP_PORT: String(http), WRIDGE_PAIRING_FILE: PAIRING, WRIDGE_HOME: HOME },
     stderr: "pipe",
   });
   const client = new Client({ name, version: "1.0.0" });
@@ -60,6 +66,10 @@ test("wridge (npm): hub, forwarding, takeover, and only the frontend's tools, sk
   const describe = text(await call(a, "describe_tool"));
   assert.doesNotMatch(describe, /^code_graph:/m);
   assert.match(describe, /^map_component:/m);
+
+  // starting put the Figma plugin in its one place on this computer, marked with this version
+  assert.ok(["manifest.json", "code.js", "ui.html"].every((f) => existsSync(join(HOME, "figma-plugin", f))));
+  assert.equal(JSON.parse(readFileSync(join(HOME, "figma-plugin", "wridge-version.json"), "utf8")).version, VERSION);
 
   // the 18 skills, and nothing app-only in them
   const index = text(await call(a, "get_skill"));

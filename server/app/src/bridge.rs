@@ -102,6 +102,8 @@ struct BridgeState {
     sessions: HashMap<SessionId, Pin>,
     /// when each session (the shared one too) last sent a command
     seen: HashMap<SessionId, f64>,
+    /// when a window not paired yet last asked to see the code (at most once every 3 s)
+    last_show_code: Option<std::time::Instant>,
 }
 
 pub struct Bridge {
@@ -352,7 +354,7 @@ impl Bridge {
         log(&format!("  {kind} file: {}", crate::jsjson::js_string(hello.get("fileName"))));
     }
 
-    /// Until it is paired a window may only say hello (with its token) and try a code.
+    /// Until it is paired a window may only say hello (with its token), try a code, and ask to see the code.
     fn on_unpaired(&self, s: &mut BridgeState, socket: u64, msg: Value) {
         let reply = |s: &BridgeState, m: Value| {
             if let Some(w) = s.waiting.get(&socket) {
@@ -379,6 +381,16 @@ impl Bridge {
                         reply(s, json!({"type": "pair", "error": "locked", "seconds": secs}));
                     }
                 }
+            }
+            Some("show-app") if s.waiting.get(&socket).map(|w| w.hello.is_some()).unwrap_or(false) => {
+                // the plugin's "Show the code": the desktop app shows its window, which shows the code.
+                // At most once every 3 s, so a web page that opened this port can't keep opening windows.
+                let now = std::time::Instant::now();
+                if s.last_show_code.is_some_and(|t| now.duration_since(t) < Duration::from_secs(3)) {
+                    return;
+                }
+                s.last_show_code = Some(now);
+                println!("{SHOW_APP_LINE}");
             }
             Some("pair") if s.waiting.get(&socket).map(|w| w.hello.is_some()).unwrap_or(false) => {
                 match self.pairing.try_code(msg.get("code").unwrap_or(&Value::Null)) {
