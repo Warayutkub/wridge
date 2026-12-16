@@ -8,7 +8,7 @@ area: both
 This skill is the *how* (tools, code vs Lottie, tokens). For the *quality* load **motion-craft** (timing, choreography, animation principles, the AI-smell checklist); for landing / product / brand pages load **motion-landing** (the motion idea, scroll storyboard, technique palette).
 
 ## 0. Ask for the project's taste first
-Never pick the feel yourself. Ask the developer once and write the answer into Foundations / `project_memory decide`:
+Never pick the feel yourself. Ask the developer once and write the answer into Foundations<!-- app --> / `project_memory decide`<!-- /app -->:
 - calm and soft, or lively and bouncy? (decides standard vs back/spring)
 - fast or relaxed? (decides the duration scale)
 - anything that must not move (brand rules, older users, kiosks)?

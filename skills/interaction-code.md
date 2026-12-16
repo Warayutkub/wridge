@@ -32,7 +32,7 @@ Pressed state at once → loading on the trigger → result: toast for light con
 | Long / missing data | Long names truncate or wrap cleanly; missing images have a placeholder |
 
 ## Never
-- `alert()`, `confirm()`, `prompt()` or bare platform default dialogs — use the product's Dialog/Toast/Banner/Skeleton/EmptyState (`code_graph find Dialog`, `find Toast`). If it has none, build them once from its tokens, then reuse.
+- `alert()`, `confirm()`, `prompt()` or bare platform default dialogs — use the product's Dialog/Toast/Banner/Skeleton/EmptyState (<!-- app -->`code_graph find Dialog`, `find Toast`<!-- /app --><!-- frontend -->search the project for Dialog, Toast…<!-- /frontend -->). If it has none, build them once from its tokens, then reuse.
 - Browser/OS permission prompts for things the app can do itself: custom-protocol links (`vscode://`, `slack://`), popup windows, permission requests on page load. Do it server-side (e.g. the server runs `code -g file:line`) or ask first in your own UI, then trigger it.
 
 ## Microcopy

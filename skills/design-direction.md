@@ -11,14 +11,14 @@ Each system deserves its own taste. Never impose one house style; derive it from
 `design_map` → its first line says where the **Foundations** are (`Foundations: page "…"` or `section/frame "…" on page "…"` — found anywhere, nested too) or `none`. If found: read it (`get_tokens {format:"json"}` and `get_node` on its sections) and follow it — don't re-propose. If no and the product already exists in code: follow **Existing product** below. If no and it is new: continue at 1.
 
 ## Existing product — the code is the source of truth
-Goal: a Figma base that matches what ships, so new work can be designed first. No new direction; the direction is in the code. Load `code-graph`.
-1. **Survey (no file reading):** `code_graph overview` (component usage), `tokens` (defined + raw colors most used), `find` for shared UI. Shared UI may be React components **or CSS classes** (`.btn`, `.btn-p`, `.card` in `globals.css`) — read only the stylesheet sections you need.
+Goal: a Figma base that matches what ships, so new work can be designed first. No new direction; the direction is in the code.<!-- app --> Load `code-graph`.<!-- /app -->
+1. **Survey<!-- app --> (no file reading)<!-- /app -->:** <!-- app -->`code_graph overview` (component usage), `tokens` (defined + raw colors most used), `find` for shared UI.<!-- /app --><!-- frontend -->the theme and token files (Tailwind config or `@theme`, CSS variables, a Flutter theme), the colors the styles use most, and the shared UI folder (`components/ui`, `widgets/`…) — search, then open only what you need.<!-- /frontend --> Shared UI may be React components **or CSS classes** (`.btn`, `.btn-p`, `.card` in `globals.css`) — read only the stylesheet sections you need.
 2. **Plan rounds, show the user, then go one round per turn**, smallest first: (a) Foundations — every token plus the raw colors used often (name them, e.g. `slate-400`); list near-duplicates and ask before merging; (b) the 10–15 most used primitives; (c) domain components; (d) screens only when a screen is about to change. Stop after each round for review.
 3. **Components mirror code exactly:** same name; each variant prop/class family becomes a variant property (`Type=Primary`, `Size=Small`, `State=Hover`); build each variant with `create_component`, then `combine_as_variants`; labels/icons via `add_component_property`. Values from the CSS/props, not taste. Only what exists in code — list missing pieces (no Dialog, no Toast…) as **gaps** and ask before designing them.
 4. **Link at once:** `map_component` — a code component (`import` + `component`), or for class-based UI `element` + `className` + `variants` (`{"Type=Primary": "btn-p"}`) on the set name. Rule for later: new UI becomes a real component; class mappings are for what already exists.
 5. **Check against the real app:** run it (or ask for screenshots) and compare with `export_node_image`.
 6. A docs/showcase page, if wanted, uses **instances** of these components — never separate drawings.
-7. Progress lives in `code_graph design` (linked / code without Figma), so the next session continues from there.
+7. Progress lives in <!-- app -->`code_graph design` (linked / code without Figma)<!-- /app --><!-- frontend -->`get_component_map` (what is linked)<!-- /frontend -->, so the next session continues from there.
 
 ## 1. Read the context
 The request, file name, existing screens (`scan_design_values` on them shows colors/fonts/spacing already in use), the code project if any (existing CSS/theme, logo, brand colors). Summarize what you understood in 2–3 lines.

@@ -8,7 +8,7 @@ area: both
 Generated motion looks generated because every choice is the default: fade + rise 20px, 300ms, `ease`, everything at once or with one even stagger, everywhere. A motion designer makes **a decision per element** — what it is, what it weighs, what it is saying — and the defaults disappear on their own.
 
 ## 0. Taste first, then craft
-Never impose a feel. Read the project's motion profile (Foundations / `project_memory`); if there is none, ask once and record it:
+Never impose a feel. Read the project's motion profile (Foundations<!-- app --> / `project_memory`<!-- /app -->); if there is none, ask once and record it:
 - **Register:** quiet (Linear: ~100ms, almost no overshoot) · polite (Stripe: ~150–250ms ease-out) · lively (Duolingo: overshoot, squash, personality) — or "like <reference>".
 - **Where it may show off:** which 1–3 moments are *expressive* (first success, onboarding, empty → filled); everything else is *productive* (IBM Carbon's split: productive = efficient and out of the way, expressive = significant moments).
 The craft below is how to reach that register well — it never overrides it.

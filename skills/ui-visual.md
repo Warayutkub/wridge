@@ -9,10 +9,12 @@ area: design
 The rules below are craft (alignment, spacing, contrast). The *look* — colors, fonts, radius, density, mood, imagery — belongs to the project and its developer. Before any visual choice, take it from, in order:
 1. `Foundations` in the file (and its `Brief` frame) → follow it.
 2. Existing screens (`scan_design_values`) or the code project (theme, CSS, logo) → match it.
+<!-- app -->
 3. `project_memory` decisions about the look.
+<!-- /app -->
 4. Nothing found → **ask the developer first, before drawing**: brand colors/logo, 2–3 products or sites they like (and what about them), mood in a few words, what they dislike, density, dark mode. Then follow `design-direction`.
 
-Never fill a gap with your own defaults (blue on white, generic gradients, the same card style every time) and present it as decided. If you must suggest something, label it a suggestion and ask. Record the agreed look in the `Brief` frame and as a `project_memory` decision so later sessions keep it.
+Never fill a gap with your own defaults (blue on white, generic gradients, the same card style every time) and present it as decided. If you must suggest something, label it a suggestion and ask. Record the agreed look in the `Brief` frame<!-- app --> and as a `project_memory` decision<!-- /app --> so later sessions keep it.
 
 ## Structure: auto layout everywhere
 - Every container is a frame with auto layout; never place siblings by x/y. Groups only for decoration that needs no layout.

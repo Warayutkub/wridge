@@ -1,6 +1,6 @@
 ---
 name: web-performance
-description: How fast a web page feels in the browser — Core Web Vitals (LCP, INP, CLS), images, fonts (Thai fonts are heavy), JavaScript size, render blocking, caching headers and CDN. Load when building or reviewing a public page, landing page or web app, when a page "feels slow"/"โหลดช้า", before launch, or when Lighthouse/PageSpeed scores are low. Server speed lives in backend-performance; many users at once in scale-traffic.
+description: How fast a web page feels in the browser — Core Web Vitals (LCP, INP, CLS), images, fonts (Thai fonts are heavy), JavaScript size, render blocking, caching headers and CDN. Load when building or reviewing a public page, landing page or web app, when a page "feels slow"/"โหลดช้า", before launch, or when Lighthouse/PageSpeed scores are low.<!-- app --> Server speed lives in backend-performance; many users at once in scale-traffic.<!-- /app -->
 area: code
 ---
 # Web performance (in the browser)
@@ -12,7 +12,7 @@ area: code
 
 ## 1. LCP — the main thing shows fast
 - Find the LCP element (usually the hero image or heading). That image: right size, modern format (AVIF/WebP), `fetchpriority="high"`, **never lazy-loaded**, served from the CDN; preload it if it's set from CSS.
-- Server answers HTML fast (static/ISR/cached where possible; `backend-performance` for the rest). No client-side fetch for above-the-fold content when SSR/SSG can render it.
+- Server answers HTML fast (static/ISR/cached where possible<!-- app -->; `backend-performance` for the rest<!-- /app -->). No client-side fetch for above-the-fold content when SSR/SSG can render it.
 - Remove render-blocking: one CSS file early, non-critical CSS deferred, scripts `defer`/`async`, third-party tags (chat, analytics, pixels) after load or on interaction.
 
 ## 2. Images
@@ -35,7 +35,7 @@ area: code
 Reserve space for images, embeds and ads; skeletons the same size as the content; no banners or cookie bars pushed in above content (overlay them); fonts as in §3; animations with `transform`/`opacity` only.
 
 ## 6. Caching and delivery
-- Hashed assets: `Cache-Control: public, max-age=31536000, immutable`. HTML: short or `no-cache` with revalidation. API responses: cache only what is public (see `backend-performance` §4).
+- Hashed assets: `Cache-Control: public, max-age=31536000, immutable`. HTML: short or `no-cache` with revalidation. API responses: cache only what is public<!-- app --> (see `backend-performance` §4)<!-- /app -->.
 - CDN in front of static files (and pages when possible); Brotli/gzip on; HTTP/2 or 3; few third-party origins (each costs a connection).
 - A service worker only when offline/PWA is a goal — and with an update strategy.
 

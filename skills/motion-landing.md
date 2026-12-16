@@ -11,7 +11,7 @@ Award-level pages don't win with many effects; they win with **one idea expresse
 - Product, audience, and **the one feeling** the page must leave (fast? trustworthy? playful? premium? alive?).
 - References the user likes — and what exactly they like in them.
 - Constraints: stack (default: Next.js/React + GSAP + ScrollTrigger + Lenis; CSS scroll-driven animations for simple scroll effects), devices (mobile share), performance budget, brand rules, and whether 3D/WebGL is welcome.
-- Record the answers in `project_memory decide` — they are the taste for every later page.
+- Record the answers in <!-- app -->`project_memory decide`<!-- /app --><!-- frontend -->the Figma file's `Brief` frame (or Foundations)<!-- /frontend --> — they are the taste for every later page.
 
 ## 1. Find the motion idea ⏸
 Turn what the product *does* into a physical metaphor, then let motion act it out. Propose **3 concepts that are genuinely different**, each with:

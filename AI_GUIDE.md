@@ -4,15 +4,25 @@ You can read and edit the user's Figma file through wridge. This is the core gui
 
 ## Hard rules
 1. **Never write your own helper** (JSON-RPC/curl/`mcp.mjs` scripts). Everything is reachable as below.
-2. **Missing capability → tell the user.** Don't hack around it; new tools belong in this project's `server/tools.mjs` + `code.ts`.
+2. **Missing capability → tell the user.** Don't hack around it<!-- app -->; new tools belong in this project's `server/tools.mjs` + `code.ts`<!-- /app -->.
 3. **Never delete or overwrite the user's work** unless asked. Build new things next to existing ones. (Enforced: `delete_node` refuses nodes not made through wridge unless `confirm: true`, which needs the user's yes.)
+<!-- app -->
 4. **Server down** (connection refused / `wridge status` fails) → ask the user to open the wridge app (the cat icon in the tray) and press **Start server** — or turn on Settings → Startup → *Start the server when wridge opens*. Never start it yourself.
-5. **Plugin not connected** → ask the user to run Figma → Plugins → Development → wridge.
+<!-- /app -->
+<!-- frontend -->
+4. **wridge not answering** (tools fail with connection errors) → wridge-frontend starts with this AI app; ask the user to restart the AI app. Never start or install anything yourself.
+<!-- /frontend -->
+5. **Plugin not connected** → ask the user to run Figma → Plugins → Development → wridge.<!-- frontend --> The first time, `npx wridge-frontend plugin` shows how to add it.<!-- /frontend -->
 6. **Check the file name** (`get_document_info`) before writing, and say which file you changed. (Enforced: writes are refused until a check, and again if another file gets opened.)
+<!-- app -->
 7. **Existing code project → ask `code_graph` before writing** — every session, also mid-task and for bug fixes:
    - **Reuse:** `find <thing>` lists matching components, files, routes, **tables and columns**. Use what exists; never add a component, table or column that already exists under a similar name (try synonyms).
    - **Effect:** `impact <symbol|file>` before changing shared code; `impact <table>.<column>` (and `table <name>`) before any schema change.
    - Then open only the lines it points to. Grep is for what the graph doesn't hold: strings and UI text, error messages, comments, CSS values, env names, unparsed languages (e.g. Go).
+<!-- /app -->
+<!-- frontend -->
+7. **Existing code project → search before writing** — every session, also mid-task and for bug fixes: look for the components, styles and tokens that already exist (try synonyms) and reuse them; never add one that already exists under a similar name. Check what imports shared code before changing it.
+<!-- /frontend -->
 8. **Pick the skills yourself** (table in "Skills — pick them yourself"). The person should never have to name one.
 
 ## How to call
@@ -21,10 +31,12 @@ You can read and edit the user's Figma file through wridge. This is the core gui
 | Tool listed in this session | call it directly |
 | Tool not listed (see "More tools") | `call_tool {name, args}`; `describe_tool {name}` shows parameters |
 | Many steps (a section, a page) | `run_batch` — one call, steps reference earlier results |
+<!-- app -->
 | No MCP tools in this session | CLI: the `wridge` program (installed: `%LOCALAPPDATA%\wridge\bin\wridge.exe`; its exact path is `cliPath` in `GET http://127.0.0.1:3156/api/status`) — `"<cliPath>" <tool> key=value …` (`guide`, `skill <name>`, `list`, `status`, `<tool> @args.json`) |
+<!-- /app -->
 | Loops / heavy logic | A small script (any language) that POSTs `{"name": "<tool>", "args": {…}}` to `http://127.0.0.1:3156/api/tool` in a loop, with a header `X-Wridge-Session: <any short name>` — or one `run_batch` |
 
-**Other AI sessions may be working at the same time.** Each session has its own file: `use_file` switches only yours, and your file check is yours. A script without the `X-Wridge-Session` header (or a CLI run without the `WRIDGE_SESSION` env var) shares one session with every other such caller, so name it. Commands to one file take turns (a `run_batch` is one turn); a "stayed busy" error means another session is working in that file — wait a moment or ask the user.
+**Other AI sessions may be working at the same time.** Each session has its own file: `use_file` switches only yours, and your file check is yours. A script without the `X-Wridge-Session` header<!-- app --> (or a CLI run without the `WRIDGE_SESSION` env var)<!-- /app --> shares one session with every other such caller, so name it. Commands to one file take turns (a `run_batch` is one turn); a "stayed busy" error means another session is working in that file — wait a moment or ask the user.
 
 `run_batch` example — `"$hero"` is the id of the step named `hero`; `"$hero.width"` a property; `"$0"` by index:
 ```json
@@ -39,7 +51,12 @@ Prefer `run_batch` over many single calls: every round trip re-sends the whole c
 ## Workflow — stages with stops (⏸ = stop and wait for the user)
 1. **Explore:** `design_map` (screens, flows, components, review status), then `get_styles` / `get_variables` / `get_components` — the file's design system comes first.
 2. **Plan together ⏸:** before drawing, brainstorm in chat: who uses it and when, the goal, the flow step by step, the screens and their states, open questions; propose, ask, refine. Draw nothing until the user agrees on the plan.
+<!-- app -->
 3. **System design ⏸ — when the work adds or changes data, APIs, statuses, money, jobs or external services:** load `system-design`; draft the flow (+ states) in `docs/flows/<name>.md` — or on a FigJam board when the user designs there (`figjam_diagram`, `board_map`) — check it, stop for approval. Pure visual changes skip this. The approved flow decides the screens and their states.
+<!-- /app -->
+<!-- frontend -->
+3. **Behaviour ⏸ — when the work adds or changes data, APIs or statuses:** write the flow (+ states) down and agree on it before drawing — on a FigJam board when the user designs there (`figjam_diagram`, `board_map`). Pure visual changes skip this. The agreed flow decides the screens and their states.
+<!-- /frontend -->
 4. **Foundations:** a `Foundations` page/section exists → read it (`get_tokens {format:"json"}`) and use only its values. If not → `design-direction` (new product: propose a direction ⏸; existing code: derive from the code).
 5. **Design:** load `ux-foundations`, `ui-visual`, `interaction-patterns` (+ `responsive`). Build with `run_batch`, check each part with `export_node_image` (small `maxSize`). Screens + their states + dialogs/toasts. Put each flow's screens in a section `"<Flow> · Prototype · Draft"` (`create_section`).
 6. **Prototype — always when there are 2+ screens or any overlay:** load `prototyping`, wire every flow, `check_flows` until no dead ends/orphans/broken links.
@@ -60,7 +77,7 @@ Prefer `run_batch` over many single calls: every round trip re-sends the whole c
 - **English, meaningful layer names** (`Header`, `Card/Product`); no `Frame 123`.
 
 ## Skills — pick them yourself
-Read what the person asks **and** what the work will touch, then load every matching row with `get_skill` — usually 2–4 — before the first change. Say it in one short line ("Skills: payments-th, backend-security, reliability") so they can see it. When the task turns (a UI job reaches the API, a feature starts taking money), check the table again. A skill loaded earlier in the session is still loaded — don't fetch it twice. Never wait for the person to name a skill; if none fits, say so and carry on.
+Read what the person asks **and** what the work will touch, then load every matching row with `get_skill` — usually 2–4 — before the first change. Say it in one short line ("Skills: <!-- app -->payments-th, backend-security, reliability<!-- /app --><!-- frontend -->ui-visual, responsive, code-react-next<!-- /frontend -->") so they can see it. When the task turns (a UI job reaches the API, a feature starts taking money), check the table again. A skill loaded earlier in the session is still loaded — don't fetch it twice. Never wait for the person to name a skill; if none fits, say so and carry on.
 
 | When the request or the work involves… | Load |
 |---|---|
@@ -74,12 +91,15 @@ Read what the person asks **and** what the work will touch, then load every matc
 | Bent shapes, waves, cut corners, dashes, arrows, brushes, illustration | `vector-shapes` |
 | UI code from an Approved Figma design | `design-to-code` → `code-react-next` / `code-html-css` / `code-flutter` → `interaction-code` |
 | UI code with no design | the platform skill → `interaction-code` (offer to design first if the product has a Figma file) |
+<!-- app -->
 | Any existing code project (every session) | `code-graph` |
 | New or changed behaviour: data, APIs, statuses, money, jobs, external services | `system-design` (flow ⏸, then code) |
 | Server code: API routes, Server Actions, handlers, auth, queries, webhooks | `backend-security` |
 | Slow pages/APIs, data-heavy lists and reports, heavy jobs | `backend-performance` |
 | Many users at once, a launch or opening time, "ล่ม", "คนเยอะ", scaling, a load test | `scale-traffic` (+ `backend-performance`) |
+<!-- /app -->
 | A public page or landing page; "โหลดช้า"; Lighthouse/PageSpeed | `web-performance` |
+<!-- app -->
 | Found on Google, link previews in LINE/Facebook, before launching a public site | `seo` |
 | Taking money: tickets, booths, orders, PromptPay, slips, refunds | `payments-th` (+ `backend-security`, `reliability`) |
 | LINE Login, LIFF, LINE OA messages or notifications | `line-integration` |
@@ -92,12 +112,19 @@ Read what the person asks **and** what the work will touch, then load every matc
 | Branches, commits, pull requests | `git-team` |
 | Before handing over code or opening a PR | `code-review` |
 | Planning work into tasks, recording what a check found, a summary or report | `reports-tasks` |
+<!-- /app -->
 
 ## Code work — rules that come with those skills
 - Code only from screens whose section is `Approved` (`design_map` → `status`); Draft/In review → ask the user first.
+<!-- app -->
 - New or changed behaviour: flows in `docs/flows/` describe how the project works — `code_graph flows` lists them (⚠ = steps whose code is gone, plus drafts for uncovered entry points); read the one for the area (`flows <name>`) and `trace <route|symbol>` before opening files.
 - `code_graph` adds `/.wara/` to the repo's `.gitignore` first: never commit `.wara/`; tell the user when `.gitignore` changed.
+<!-- /app -->
+<!-- frontend -->
+- Reuse the project's components: `get_component_map` shows which Figma component is which code component; record new pairs with `map_component`.
+<!-- /frontend -->
 
+<!-- app -->
 ## Project memory — what was agreed survives compaction
 Agreements live in the project, not only in the chat (`project_memory`; in Claude Code a hook injects the overview after startup/clear/compact).
 - **Start:** if no "Project memory" block is in context, `project_memory overview` for the project you work in. Continue open tasks from their handoff; ask `find <topic>` before deciding something that may already be settled. Never open `docs/decisions.md` whole.
@@ -110,11 +137,18 @@ Agreements live in the project, not only in the chat (`project_memory`; in Claud
   - **Deleting:** `trash` moves a note to `brain/.trash`, where `restore` brings it back. Only the user empties the trash.
   - **Signposts:** `code_graph` (find / file / used_by / uses / impact) ends with "Brain notes linking here" when notes point at that code: read the ones that matter before changing it. Links to code that no longer exists are reported as missing.
   - **Scope:** stay in the project this session works in. Read another project's brain only when the user asks. If the session's folder holds many projects, ask which one before writing.
+<!-- /app -->
+<!-- frontend -->
+## Agreements — keep them where the next session finds them
+This edition has no project memory. Put agreed design choices in the Figma file (the `Brief` frame, Foundations) and code rules where the project keeps its docs, and say where you wrote them.
+<!-- /frontend -->
+<!-- app -->
 
 ## Tasks and reports — no Figma needed
 - **Tasks** (`tasks`, file `docs/tasks/board.json`): one board per project that the user sees and edits in wridge → Tasks. Planning a feature → `add` tasks with subtasks; checking something → `add` each finding with `change {where, old, new}` and one `from` per batch, then stop for the user's Accept / Skip; accepted → make the change, `move … done`. Never raise a skipped finding again. `list` before picking up work.
 - **Reports** (`report`, file `docs/reports/<name>.json`): when the user wants a summary, status or results they can share — `write` blocks (header, stats, compare, chart, board, table, timeline, callout, checklist, flow, text, image, tasks). Send content only; looks have defaults (colors only when asked, via theme / style / color). The user copies it as an image or exports PNG/PDF from wridge → Reports.
 - Load `get_skill("reports-tasks")` before the first use: every block's fields, table presets, themes.
+<!-- /app -->
 
 ## Limits
 Figma's API can't set prototype device or overlay position/background, can't play Motion or export video. Tell the user to do those in Figma.

@@ -51,7 +51,7 @@ Feature-first: `lib/features/<feature>/{data,logic,widgets}` + `<name>_screen.da
 | Logic | `logic/` (controller / view-model / notifier) | state + business rules; no `BuildContext`, no widgets |
 | View | screens, `widgets/` | render state, forward user actions to logic; no queries |
 - Use the state approach the project already uses (Provider, Riverpod, Bloc…); don't add a second one.
-- Split files past ~300 lines (check `code_graph impact` first); existing mixed code gets moved when touched.
+- Split files past ~300 lines (check <!-- app -->`code_graph impact`<!-- /app --><!-- frontend -->what imports it<!-- /frontend --> first); existing mixed code gets moved when touched.
 
 ## Performance
 - `const` widgets; `ListView.builder` / slivers for long lists; never build large lists eagerly.

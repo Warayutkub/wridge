@@ -48,8 +48,8 @@ area: code
 | Logic | `lib/services/<domain>.ts` | business rules (pricing, payroll, permissions); pure where possible, no React, no `Request` |
 | Controller | `app/api/**/route.ts`, Server Actions | parse + validate input, check auth, call a service, return; no business rules |
 | View | `app/**/page.tsx`, `components/` | render; get data from services (server) or the API (client) — never query the DB directly |
-- One concern per file; split files past ~300 lines (check `code_graph impact` before moving code).
-- Shared UI in `components/ui/`, feature UI in `app/<route>/_components/`; reuse before writing (`code_graph find`).
+- One concern per file; split files past ~300 lines (check <!-- app -->`code_graph impact`<!-- /app --><!-- frontend -->what imports it<!-- /frontend --> before moving code).
+- Shared UI in `components/ui/`, feature UI in `app/<route>/_components/`; reuse before writing (<!-- app -->`code_graph find`<!-- /app --><!-- frontend -->search the project first<!-- /frontend -->).
 - Existing projects that mix layers: don't rewrite; when touching a part, move that part's logic into its service first.
 
 ## Performance
