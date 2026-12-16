@@ -11,13 +11,9 @@ use tokio::net::TcpListener;
 use tokio_tungstenite::tungstenite::Message;
 use wridge_server::app::{tool_schema, App};
 use wridge_server::jsjson::stringify;
-use wridge_server::paths::Paths;
 
-fn paths() -> Paths {
-    let app_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let root = app_dir.parent().unwrap().parent().unwrap().to_path_buf();
-    Paths::new(root, app_dir)
-}
+mod common;
+use common::{paths, TEST_TOKEN};
 
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join(name)).unwrap()
@@ -57,7 +53,7 @@ fn profiles_list_the_same_tools_as_node() {
 async fn fake_plugin(ws_port: u16, file: &'static str) -> Arc<std::sync::Mutex<Vec<Value>>> {
     let (socket, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{ws_port}")).await.unwrap();
     let (mut tx, mut rx) = socket.split();
-    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": file, "editorType": "figma"})).into()))
+    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": file, "editorType": "figma", "token": TEST_TOKEN})).into()))
         .await
         .unwrap();
     let seen = Arc::new(std::sync::Mutex::new(vec![]));

@@ -19,6 +19,7 @@ pub mod http;
 pub mod jsjson;
 pub mod loadtest;
 pub mod mcp;
+pub mod pairing;
 pub mod paths;
 pub mod reports;
 pub mod server;

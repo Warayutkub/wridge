@@ -71,7 +71,8 @@ export function createPairing({ file = pairingFile(), now = () => Date.now() } =
     tryCode(input) {
       if (this.lockedFor()) return { error: "locked", seconds: this.lockedFor() };
       const typed = String(input ?? "").replace(/\s+/g, "");
-      if (current && current.expiresAt > now() && typed.length === 6 && timingSafeEqual(Buffer.from(typed), Buffer.from(current.code))) {
+      // only 6 ASCII digits reach timingSafeEqual (it throws on buffers of different lengths)
+      if (current && current.expiresAt > now() && /^\d{6}$/.test(typed) && timingSafeEqual(Buffer.from(typed), Buffer.from(current.code))) {
         current = null;
         wrong = 0;
         locks = 0;

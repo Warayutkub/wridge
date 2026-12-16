@@ -1047,6 +1047,7 @@ async fn dispatch(app: &Ctx, mut req: Req) -> anyhow::Result<Response> {
                     "startedAt": started_at,
                     "paused": app.paused(),
                     "pluginConnected": app.bridge.plugin_connected(),
+                    "pairing": app.bridge.pairing_info(),
                     "ports": {"plugin": app.ws_port, "http": app.http_port},
                     "toolCount": app.tools.len(),
                     "history": history,

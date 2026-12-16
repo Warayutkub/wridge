@@ -7,6 +7,9 @@
 //! A window that connects (or reconnects after Figma throttled it in the background) never takes over an
 //! open active one: only use_file switches, so the file in use never changes behind the AI's back.
 //!
+//! Pairing (pairing.rs): a window joins only after it sends a token from pairing with this computer; until
+//! then it sits in `waiting`, gets no commands and counts nowhere.
+//!
 //! Sessions (session.rs): the active window above belongs to the shared session. Every other session is
 //! pinned to the window it first used (or picked with use_file), so one AI switching files never moves
 //! another. Each window has a queue: commands to one file run one at a time in arrival order (a run_batch
@@ -33,10 +36,12 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::guards::PluginSend;
 use crate::jsjson::{number_to_string, stringify};
+use crate::pairing::{Pairing, Tried};
 use crate::session::{self, SessionId, SHARED};
 use crate::util::log;
 
 pub const COMMAND_TIMEOUT_MS: u64 = 30_000;
+const NOT_CONNECTED: &str = "Figma plugin is not connected — open Figma and run Plugins → Development → wridge";
 /// How long a command waits for its turn in a busy file before giving up.
 pub const QUEUE_WAIT_MS: u64 = 120_000;
 /// A session that sent nothing for this long is forgotten (it follows the active window again).
@@ -74,10 +79,19 @@ struct Pending {
     socket: u64,
 }
 
+/// A window that has not paired yet: its socket, its hello (once sent) and when it connected.
+struct Unpaired {
+    tx: mpsc::UnboundedSender<Out>,
+    hello: Option<Value>,
+    at: f64,
+}
+
 #[derive(Default)]
 struct BridgeState {
-    /// socket → info, in connection order (a JS Map)
+    /// socket → info, in connection order (a JS Map): paired windows, the only ones given commands
     plugins: IndexMap<u64, Conn>,
+    /// windows not paired yet
+    waiting: IndexMap<u64, Unpaired>,
     /// the active socket
     active: Option<u64>,
     /// state.fileName: the file the dashboard shows
@@ -99,12 +113,15 @@ pub struct Bridge {
     epoch: AtomicU64,
     /// QUEUE_WAIT_MS unless a test shortens it.
     queue_wait_ms: AtomicU64,
+    /// Which plugin windows may get commands.
+    pairing: Pairing,
 }
 
 impl Bridge {
-    pub fn new(http_port: u16) -> Arc<Bridge> {
+    pub fn new(http_port: u16, pairing: Pairing) -> Arc<Bridge> {
         Arc::new(Bridge {
             http_port,
+            pairing,
             state: Mutex::new(BridgeState {
                 file_name: Value::Null,
                 ..Default::default()
@@ -297,35 +314,113 @@ impl Bridge {
 
     fn on_connect(&self, tx: mpsc::UnboundedSender<Out>) -> u64 {
         let id = self.next_socket.fetch_add(1, Ordering::SeqCst);
-        {
-            let mut s = self.state.lock().unwrap();
-            s.plugins.insert(
-                id,
-                Conn {
-                    tx,
-                    file_name: Value::Null,
-                    editor_type: Value::Null,
-                    at: crate::guards::now_ms(),
-                    open: true,
-                    queue: Arc::new(tokio::sync::Mutex::new(())),
-                    waiting: Arc::new(AtomicUsize::new(0)),
-                    file_key: None,
-                    plugin_version: None,
-                },
-            );
-            let active_open = s.active.and_then(|a| s.plugins.get(&a)).map(|c| c.open).unwrap_or(false);
-            if active_open {
-                self.notify_locked(&s);
-            } else {
-                self.set_active_locked(&mut s, Some(id));
-            }
-        }
+        self.state.lock().unwrap().waiting.insert(id, Unpaired { tx, hello: None, at: crate::guards::now_ms() });
         log("Figma plugin connected");
         id
     }
 
+    /// A paired window joins the open files: active if none is, as before pairing existed.
+    fn admit_locked(&self, s: &mut BridgeState, socket: u64) {
+        let Some(w) = s.waiting.shift_remove(&socket) else { return };
+        let hello = w.hello.unwrap_or(Value::Null);
+        let text = |k: &str| hello.get(k).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string);
+        let editor_type = match hello.get("editorType") {
+            None | Some(Value::Null) => Value::String("figma".into()),
+            Some(v) => v.clone(),
+        };
+        s.plugins.insert(
+            socket,
+            Conn {
+                tx: w.tx,
+                file_name: hello.get("fileName").cloned().unwrap_or(Value::Null),
+                editor_type,
+                at: w.at,
+                open: true,
+                queue: Arc::new(tokio::sync::Mutex::new(())),
+                waiting: Arc::new(AtomicUsize::new(0)),
+                file_key: text("fileKey"),
+                plugin_version: text("version"),
+            },
+        );
+        let active_open = s.active.and_then(|a| s.plugins.get(&a)).map(|c| c.open).unwrap_or(false);
+        if active_open {
+            self.notify_locked(s);
+        } else {
+            self.set_active_locked(s, Some(socket));
+        }
+        let kind = if hello.get("editorType") == Some(&Value::String("figjam".into())) { "FigJam" } else { "Figma" };
+        log(&format!("  {kind} file: {}", crate::jsjson::js_string(hello.get("fileName"))));
+    }
+
+    /// Until it is paired a window may only say hello (with its token) and try a code.
+    fn on_unpaired(&self, s: &mut BridgeState, socket: u64, msg: Value) {
+        let reply = |s: &BridgeState, m: Value| {
+            if let Some(w) = s.waiting.get(&socket) {
+                let _ = w.tx.send(Out::Text(stringify(&m)));
+            }
+        };
+        match msg.get("type").and_then(Value::as_str) {
+            Some("hello") => {
+                let token = msg.get("token").and_then(Value::as_str).map(str::to_string);
+                if let Some(w) = s.waiting.get_mut(&socket) {
+                    w.hello = Some(msg);
+                }
+                if self.pairing.is_paired(token.as_deref()) {
+                    return self.admit_locked(s, socket);
+                }
+                match self.pairing.code() {
+                    Some(c) => {
+                        log(&format!("  Figma plugin needs pairing — code {} (also on http://localhost:{})", c.code, self.http_port));
+                        reply(s, json!({"type": "pair"}));
+                    }
+                    None => {
+                        let secs = self.pairing.locked_for();
+                        log(&format!("  Figma plugin needs pairing — locked for {secs} s after wrong codes"));
+                        reply(s, json!({"type": "pair", "error": "locked", "seconds": secs}));
+                    }
+                }
+            }
+            Some("pair") if s.waiting.get(&socket).map(|w| w.hello.is_some()).unwrap_or(false) => {
+                match self.pairing.try_code(msg.get("code").unwrap_or(&Value::Null)) {
+                    Tried::Token(token) => {
+                        log("  Figma plugin paired with this computer");
+                        reply(s, json!({"type": "paired", "token": token}));
+                        self.admit_locked(s, socket);
+                    }
+                    Tried::Wrong => {
+                        log("  Figma plugin pairing: wrong code");
+                        reply(s, json!({"type": "pair", "error": "wrong"}));
+                    }
+                    Tried::Locked(secs) => {
+                        log(&format!("  Figma plugin pairing: wrong code, locked for {secs} s"));
+                        reply(s, json!({"type": "pair", "error": "locked", "seconds": secs}));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Windows waiting to pair (that said hello) and the code to type, for the dashboard and the AI; null if none.
+    pub fn pairing_info(&self) -> Value {
+        let n = self.state.lock().unwrap().waiting.values().filter(|w| w.hello.is_some()).count();
+        if n == 0 {
+            return Value::Null;
+        }
+        match self.pairing.code() {
+            Some(c) => json!({"code": c.code, "expiresAt": c.expires_at as i64, "waiting": n}),
+            None => json!({"code": null, "lockedFor": self.pairing.locked_for(), "waiting": n}),
+        }
+    }
+
     fn on_message(&self, socket: u64, raw: &str) {
         let Ok(msg) = serde_json::from_str::<Value>(raw) else { return };
+        {
+            let mut s = self.state.lock().unwrap();
+            if s.waiting.contains_key(&socket) {
+                return self.on_unpaired(&mut s, socket, msg);
+            }
+        }
         if msg.get("type") == Some(&Value::String("hello".into())) {
             let file_name = msg.get("fileName").cloned().unwrap_or(Value::Null);
             let editor_type = msg.get("editorType").cloned().unwrap_or(Value::String("figma".into()));
@@ -373,6 +468,12 @@ impl Bridge {
 
     fn on_close(&self, socket: u64) {
         let mut s = self.state.lock().unwrap();
+        if let Some(w) = s.waiting.shift_remove(&socket) {
+            let name = w.hello.as_ref().and_then(|h| h.get("fileName"));
+            let named = crate::jsjson::truthy(name);
+            log(&format!("Figma plugin disconnected{}", if named { format!(" ({})", crate::jsjson::js_string(name)) } else { String::new() }));
+            return;
+        }
         let info = s.plugins.shift_remove(&socket);
         let name = info.as_ref().map(|c| c.file_name.clone()).unwrap_or(Value::Null);
         log(&format!(
@@ -414,6 +515,9 @@ impl Bridge {
         for c in s.plugins.values_mut() {
             c.open = false;
             let _ = c.tx.send(Out::Close);
+        }
+        for w in s.waiting.values() {
+            let _ = w.tx.send(Out::Close);
         }
     }
 
@@ -545,22 +649,32 @@ impl Bridge {
     async fn send_inner(self: Arc<Self>, command: String, params: Value, timeout_ms: u64) -> anyhow::Result<Value> {
         let id = uuid::Uuid::new_v4().to_string();
         let session = session::current();
-        let not_connected = || anyhow!("Figma plugin is not connected — open Figma and run Plugins → Development → wridge");
-        // 1. the calling session's file and its queue
-        let (socket, queue, waiting, file) = {
-            let mut s = self.state.lock().unwrap();
-            let Some(socket) = Self::target_locked(&s, &session) else { return Err(not_connected()) };
-            let Some(conn) = s.plugins.get(&socket).filter(|c| c.open) else { return Err(not_connected()) };
-            let found = (conn.queue.clone(), conn.waiting.clone(), crate::jsjson::js_string(Some(&conn.file_name)));
-            self.pin_locked(&mut s, &session, socket);
-            (socket, found.0, found.1, found.2)
+        let not_connected = || match self.pairing_info() {
+            Value::Null => anyhow!(NOT_CONNECTED),
+            p => match p["code"].as_str() {
+                Some(code) => anyhow!("The wridge plugin in Figma is waiting to pair with this computer (once). Ask the user to type {code} in the plugin window — the code is also on http://localhost:{}. A plugin window with no code box is out of date: update wridge, then reopen the plugin.", self.http_port),
+                None => anyhow!("Pairing the wridge plugin is locked for {} s after wrong codes. Then reopen the plugin in Figma and type the new code.", p["lockedFor"]),
+            },
         };
+        // 1. the calling session's file and its queue (not_connected reads the state, so after the lock)
+        let found = {
+            let mut s = self.state.lock().unwrap();
+            let found = Self::target_locked(&s, &session).and_then(|socket| {
+                let conn = s.plugins.get(&socket).filter(|c| c.open)?;
+                Some((socket, conn.queue.clone(), conn.waiting.clone(), crate::jsjson::js_string(Some(&conn.file_name))))
+            });
+            if let Some(f) = &found {
+                self.pin_locked(&mut s, &session, f.0);
+            }
+            found
+        };
+        let Some((socket, queue, waiting, file)) = found else { return Err(not_connected()) };
         // 2. its turn in that file, kept until the answer is back
         let _turn = self.take_turn(socket, queue, waiting, &file).await?;
         // 3. send
         let rx = {
             let mut s = self.state.lock().unwrap();
-            let Some(conn) = s.plugins.get(&socket).filter(|c| c.open) else { return Err(not_connected()) };
+            let Some(conn) = s.plugins.get(&socket).filter(|c| c.open) else { return Err(anyhow!(NOT_CONNECTED)) };
             let msg = json!({"id": id, "command": command, "params": params});
             let _ = conn.tx.send(Out::Text(stringify(&msg)));
             let (tx, rx) = oneshot::channel();

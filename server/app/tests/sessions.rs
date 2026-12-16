@@ -2,7 +2,6 @@
 //! commands to one file take turns (a run_batch is one turn), and different files run side by side.
 //! Two fake plugin windows over real WebSockets; each answers after a delay and logs when work starts/ends.
 
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -12,13 +11,9 @@ use tokio::net::TcpListener;
 use tokio_tungstenite::tungstenite::Message;
 use wridge_server::app::{App, Ctx};
 use wridge_server::jsjson::stringify;
-use wridge_server::paths::Paths;
 
-fn paths() -> Paths {
-    let app_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let root = app_dir.parent().unwrap().parent().unwrap().to_path_buf();
-    Paths::new(root, app_dir)
-}
+mod common;
+use common::{paths, TEST_TOKEN};
 
 /// (file, command, name param, "start"|"end", ms since the test began)
 type Log = Arc<Mutex<Vec<(String, String, String, &'static str, u128)>>>;
@@ -28,7 +23,7 @@ type Log = Arc<Mutex<Vec<(String, String, String, &'static str, u128)>>>;
 async fn window(ws_port: u16, file: &'static str, delay: Duration, log: Log, t0: Instant) -> tokio::task::JoinHandle<()> {
     let (socket, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{ws_port}")).await.unwrap();
     let (mut tx, mut rx) = socket.split();
-    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": file, "editorType": "figma", "fileKey": format!("key-{file}"), "version": "9.9.9"})).into())).await.unwrap();
+    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": file, "editorType": "figma", "fileKey": format!("key-{file}"), "version": "9.9.9", "token": TEST_TOKEN})).into())).await.unwrap();
     let (out_tx, mut out_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     tokio::spawn(async move {
         while let Some(m) = out_rx.recv().await {

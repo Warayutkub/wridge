@@ -24,6 +24,8 @@ base64 = "0.22"
 chrono = "0.4"
 flate2 = "1"
 futures = "0.3"
+# pairing codes and tokens (pairing.rs); the version uuid already uses
+getrandom = "0.4"
 indexmap = "2"
 regress = { version = "0.12", features = ["utf16"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }

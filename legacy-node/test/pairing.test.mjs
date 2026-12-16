@@ -30,6 +30,9 @@ test("a code pairs once, and the token it gives is known from then on", () => {
   assert.equal(p.isPaired(token), true);
   assert.equal(p.isPaired(token.slice(1)), false);
   assert.deepEqual(p.tryCode(c.code), { error: "wrong" }, "a used code is gone");
+  const q = createPairing({ file: tempFile() });
+  q.code();
+  for (const odd of ["12345é", "١٢٣٤٥٦", null, "1234567"]) assert.deepEqual(q.tryCode(odd), { error: "wrong" }, String(odd));
   assert.notEqual(p.code().code, undefined);
   // only the hash is written
   const saved = readFileSync(p.file, "utf8");

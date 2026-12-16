@@ -6,6 +6,8 @@
 //! `WRIDGE_PROJECTS_FILE` points the projects list elsewhere (tests use a temp copy).
 //! `WRIDGE_DATA_DIR` is the person's own folder that survives updates (the packaged app's data folder);
 //! without it, `app_dir`.
+//! `WRIDGE_PAIRING_FILE`: the plugin pairings (pairing.rs), else `~/.wridge/plugin-pairing.json`, which the
+//! Node server and wridge-frontend share.
 
 use std::path::{Path, PathBuf};
 
@@ -26,6 +28,14 @@ pub struct Paths {
     /// The code-graph projects list (`code-projects.json`): `WRIDGE_PROJECTS_FILE`, else the Node server's
     /// own `legacy-node/code-projects.json`, so the user's list carries over.
     pub projects_file: PathBuf,
+    /// Hashes of the tokens plugin windows got by pairing (pairing.rs).
+    pub pairing_file: PathBuf,
+}
+
+/// os.homedir() in Node: USERPROFILE on Windows, HOME elsewhere.
+fn home_dir() -> PathBuf {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn looks_like_root(dir: &Path) -> bool {
@@ -83,8 +93,13 @@ impl Paths {
             Ok(d) if !d.is_empty() => PathBuf::from(d),
             _ => app_dir.clone(),
         };
+        let pairing_file = match std::env::var("WRIDGE_PAIRING_FILE") {
+            Ok(f) if !f.is_empty() => PathBuf::from(f),
+            _ => home_dir().join(".wridge").join("plugin-pairing.json"),
+        };
         Paths {
             projects_file,
+            pairing_file,
             data_dir,
             web: root.join("web"),
             guide: root.join("AI_GUIDE.md"),

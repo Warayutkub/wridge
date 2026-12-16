@@ -1,7 +1,6 @@
 //! The tools wired to wridge-figma, in process: a fake plugin answers over a real WebSocket, files go to a
 //! temp folder. The full comparison with Node is parity/figma-wiring.mjs; this guards the wiring itself.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use futures::{SinkExt, StreamExt};
@@ -10,13 +9,9 @@ use tokio::net::TcpListener;
 use tokio_tungstenite::tungstenite::Message;
 use wridge_server::app::{App, Ctx};
 use wridge_server::jsjson::stringify;
-use wridge_server::paths::Paths;
 
-fn paths() -> Paths {
-    let app_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let root = app_dir.parent().unwrap().parent().unwrap().to_path_buf();
-    Paths::new(root, app_dir)
-}
+mod common;
+use common::{paths, TEST_TOKEN};
 
 const SVG: &str =
     r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect id="Box" width="20" height="20" fill="#000"/><circle id="Dot" cx="30" cy="10" r="5"/></svg>"##;
@@ -62,7 +57,7 @@ fn answer(command: &str, params: &Value) -> Result<Value, String> {
 async fn fake_plugin(ws_port: u16) {
     let (socket, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{ws_port}")).await.unwrap();
     let (mut tx, mut rx) = socket.split();
-    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": "utils", "editorType": "figma"})).into()))
+    tx.send(Message::Text(stringify(&json!({"type": "hello", "fileName": "utils", "editorType": "figma", "token": TEST_TOKEN})).into()))
         .await
         .unwrap();
     tokio::spawn(async move {

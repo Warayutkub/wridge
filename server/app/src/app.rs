@@ -78,7 +78,7 @@ const META_TOOLS: &[&str] = &["run_batch", "call_tool", "describe_tool", "get_sk
 
 impl App {
     pub fn new(paths: Paths, ws_port: u16, http_port: u16) -> Ctx {
-        let bridge = Bridge::new(http_port);
+        let bridge = Bridge::new(http_port, crate::pairing::Pairing::new(paths.pairing_file.clone()));
         let guarded = FileGuard::new(Arc::new(RawSend(bridge.clone())));
         let mut tools: Vec<Arc<Tool>> = define_tools().into_iter().map(Arc::new).collect();
         tools.push(Arc::new(use_file_tool()));
