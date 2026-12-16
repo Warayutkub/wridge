@@ -3,7 +3,7 @@ wridge License
 Copyright (c) 2026 Warayut (github.com/Warayutkub). All rights reserved except as granted below.
 
 1. Use. You may download, install and use wridge, free of charge, for any purpose, personal or work.
-   You may read its source code. This includes installing the official npm package (wridge)
+   You may read its source code. This includes installing the official npm package (@warayut/wridge)
    with npm, npx or a similar tool, and the copies those tools and its own setup commands keep on
    your computer.
 

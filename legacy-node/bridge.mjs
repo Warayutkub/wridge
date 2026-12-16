@@ -1,7 +1,7 @@
 // The part of the Node engine every edition shares: the Figma plugin socket, the tools and the meta tools
 // (run_batch, call_tool, describe_tool, get_skill, use_file), profiles, the guide and the MCP server.
 // index.mjs (the app engine) adds the code graph, pages and the rest of the HTTP API on top;
-// packages/frontend (the npm package `wridge`) adds stdio MCP and a small dashboard.
+// packages/frontend (the npm package `@warayut/wridge`) adds stdio MCP and a small dashboard.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";

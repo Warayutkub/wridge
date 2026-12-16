@@ -76,7 +76,7 @@ test("wridge (npm): hub, forwarding, takeover, and only the frontend's tools, sk
   const home = (await get("/")).body;
   assert.match(home, /<html[^>]*data-edition="frontend"/);
   assert.doesNotMatch(home, /<!-- \/?app -->|href="\/code"|id="restart-btn"|id="stop-btn"|id="k-mcp"/);
-  assert.match(home, /npx wridge plugin/);
+  assert.match(home, /npx @warayut\/wridge plugin/);
   // everything the pages load is served (ui.js loads the Lottie player; skills.html the icon set)
   for (const page of ["/", "/skills", "/nope"]) {
     const html = (await get(page)).body;

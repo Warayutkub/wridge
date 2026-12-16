@@ -1,4 +1,4 @@
-// Builds the npm package `wridge` into packages/frontend/dist/ from the repo's own files:
+// Builds the npm package `@warayut/wridge` into packages/frontend/dist/ from the repo's own files:
 //   lib/          the Node engine modules frontend.mjs needs (legacy-node/, found by following imports)
 //   skills/       the 18 frontend skills, with the app-only text cut out (editionText)
 //   AI_GUIDE.md   the frontend guide
@@ -97,11 +97,12 @@ const dependencies = Object.fromEntries([...packages].sort().map((p) => {
   return [p, engineDeps[p]];
 }));
 write("package.json", `${JSON.stringify({
-  name: "wridge",
+  name: "@warayut/wridge", // npm refused the plain name "wridge" (too close to "write")
   version,
   description: "Figma for AI: lets Claude Code, Cursor and other MCP apps read and build your Figma designs, with design and frontend-code skills.",
   type: "module",
-  bin: { wridge: "bin.mjs" },
+  bin: { wridge: "bin.mjs" }, // the command stays `wridge`
+  publishConfig: { access: "public" },
   engines: { node: ">=20" },
   license: "SEE LICENSE IN LICENSE",
   homepage: "https://github.com/Warayutkub/wridge#readme",

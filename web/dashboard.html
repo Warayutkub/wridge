@@ -127,9 +127,9 @@
       <section class="card card-pad stack">
         <h2>ตั้งค่า (ครั้งเดียว)</h2>
         <p class="prompt-hint">1. ใส่ wridge ในแอป AI — Claude Code ใช้คำสั่งนี้ ส่วน Cursor, VS Code และ Claude Desktop ดูวิธีใน README</p>
-        <div class="codebox">claude mcp add wridge -- npx -y wridge</div>
+        <div class="codebox">claude mcp add wridge -- npx -y @warayut/wridge</div>
         <p class="prompt-hint">2. ลงปลั๊กอิน แล้วใน Figma แอปเลือก Plugins → Development → Import plugin from manifest…</p>
-        <div class="codebox">npx wridge plugin</div>
+        <div class="codebox">npx @warayut/wridge plugin</div>
         <div class="actions"><a class="btn btn-ghost" href="/guide" target="_blank" rel="noopener">เปิดคู่มือของ AI</a></div>
       </section>
       <!-- /frontend -->
@@ -363,7 +363,7 @@
   $('pause-btn').onclick = togglePause;
   $('retry-btn').onclick = () => { setLoading($('retry-btn'), true, 'กำลังลอง…'); refresh().finally(() => setLoading($('retry-btn'), false)); };
 
-  // the npm edition (npx wridge) runs inside the AI app: no restart or stop here
+  // the npm edition (npx @warayut/wridge) runs inside the AI app: no restart or stop here
   if ($('restart-btn')) $('restart-btn').onclick = async () => {
     const ok = await confirmDialog({
       title: 'รีสตาร์ท server?',

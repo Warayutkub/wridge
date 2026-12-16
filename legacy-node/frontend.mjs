@@ -32,13 +32,14 @@ const textResult = (text, isError = false) => ({ content: [{ type: "text", text 
 const HELP = `wridge (npm) — Figma for AI (design + frontend skills)
 
 Usage
-  npx -y wridge            MCP server over stdio (what your AI app runs)
-  npx wridge plugin        copy the Figma plugin to ~/.wridge and show how to add it
-  npx wridge open          open the dashboard (${DASHBOARD})
-  npx wridge status        is wridge running, is Figma connected
-  npx wridge --version
+  npx -y @warayut/wridge      MCP server over stdio (what your AI app runs)
+  npx @warayut/wridge plugin  copy the Figma plugin to ~/.wridge and show how to add it
+  npx @warayut/wridge open    open the dashboard (${DASHBOARD})
+  npx @warayut/wridge status  is wridge running, is Figma connected
+  npx @warayut/wridge --version
+  (installed with npm install -g @warayut/wridge, the command is just wridge: wridge plugin, wridge status…)
 
-Add it to Claude Code:  claude mcp add wridge -- npx -y wridge
+Add it to Claude Code:  claude mcp add wridge -- npx -y @warayut/wridge
 Options: --profile=core|design|all (tools listed to the AI; the rest stay callable), WARA_PORT / WARA_HTTP_PORT (ports)`;
 
 // ---- talking to a hub ----
@@ -417,7 +418,7 @@ Figma in a web browser can't import plugins; use the desktop app.`);
     }
     case "open": {
       const s = await probe();
-      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge (npm) is added to it:\n  claude mcp add wridge -- npx -y wridge`);
+      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge (npm) is added to it:\n  claude mcp add wridge -- npx -y @warayut/wridge`);
       openBrowser(DASHBOARD);
       return console.log(DASHBOARD);
     }

@@ -18,22 +18,22 @@ Works on Windows, macOS and Linux (Node.js 20 or newer). This is the npm edition
 ### 1. Add it to your AI app
 **Claude Code**
 ```
-claude mcp add wridge -- npx -y wridge
+claude mcp add wridge -- npx -y @warayut/wridge
 ```
 
 **Cursor** (`~/.cursor/mcp.json`), **VS Code** (`.vscode/mcp.json`, key `servers`), **Claude Desktop** (`claude_desktop_config.json`)
 ```json
 {
   "mcpServers": {
-    "wridge": { "command": "npx", "args": ["-y", "wridge"] }
+    "wridge": { "command": "npx", "args": ["-y", "@warayut/wridge"] }
   }
 }
 ```
-On Windows, if your app can't start `npx`, use `"command": "cmd", "args": ["/c", "npx", "-y", "wridge"]`.
+On Windows, if your app can't start `npx`, use `"command": "cmd", "args": ["/c", "npx", "-y", "@warayut/wridge"]`.
 
 ### 2. Add the Figma plugin (once)
 ```
-npx wridge plugin
+npx @warayut/wridge plugin
 ```
 This copies the plugin to `~/.wridge/figma-plugin`. Then, in the **Figma desktop app**:
 1. Open a design file.
@@ -59,10 +59,12 @@ Every AI app starts its own copy of wridge (npm). The first one holds the plugin
 ## Commands
 | Command | What it does |
 |---|---|
-| `npx -y wridge` | The MCP server (your AI app runs this) |
-| `npx wridge plugin` | Copy the Figma plugin and show how to add it |
-| `npx wridge open` | Open the dashboard |
-| `npx wridge status` | Show whether wridge is running and Figma is connected |
+| `npx -y @warayut/wridge` | The MCP server (your AI app runs this) |
+| `npx @warayut/wridge plugin` | Copy the Figma plugin and show how to add it |
+| `npx @warayut/wridge open` | Open the dashboard |
+| `npx @warayut/wridge status` | Show whether wridge is running and Figma is connected |
+
+Installed with `npm install -g @warayut/wridge`, the command is just `wridge` (`wridge plugin`, `wridge status`).
 
 **Options**
 - `--profile=core|design|all`: which tools are listed to the AI (default `core`). Every other tool stays callable through `call_tool` and `run_batch`.
@@ -70,10 +72,10 @@ Every AI app starts its own copy of wridge (npm). The first one holds the plugin
 
 ## Troubleshooting
 - **"Figma plugin is not connected":** run Plugins → Development → wridge in the Figma desktop app and keep its window open.
-- **The plugin asks for a code:** see [Pair it](#3-pair-it-once). The code is on http://localhost:3156 while the plugin waits. A plugin window without a code box is an old copy: run `npx wridge plugin` again and reopen it.
+- **The plugin asks for a code:** see [Pair it](#3-pair-it-once). The code is on http://localhost:3156 while the plugin waits. A plugin window without a code box is an old copy: run `npx @warayut/wridge plugin` again and reopen it.
 - **The plugin says "Not running":** wridge starts when your AI app starts. Open the AI app, or restart it after adding wridge.
 - **"ports 3155 and 3156 are used by another program":** close that program, or set `WARA_PORT` / `WARA_HTTP_PORT` (the plugin always uses 3155).
-- **Get the latest version:** `npx -y wridge@latest`, then restart your AI app.
+- **Get the latest version:** `npx -y @warayut/wridge@latest`, then restart your AI app.
 
 ## Privacy
 Everything runs on your computer. wridge listens only on `127.0.0.1`, refuses requests from other websites, works only with a plugin window you paired, and sends nothing to any server. Your designs go only between Figma and your AI app. The pairing keeps only a fingerprint (SHA-256) of each plugin's key, in `~/.wridge/plugin-pairing.json`.
