@@ -58,25 +58,49 @@ export function ensurePlugin(root, version) {
 }
 
 // ---- AI apps on this computer (`wridge setup`) ----
-// Each app keeps its MCP servers in a JSON file; wridge only ever adds, changes or removes its own "wridge"
-// entry. The first change backs the file up next to it (<file>.wridge-backup); a file that isn't plain JSON
-// (comments, a typo) is left alone and the page shows what to paste instead.
+// Any app that runs MCP servers can start wridge: it needs a name, a command and its args. The apps below are
+// the ones wridge knows how to add itself to (one row each: where the user-wide config lives, the key, how an
+// entry looks); any other app gets the same values to paste (genericSetup). wridge only ever adds, changes or
+// removes its own "wridge" entry. The first change backs the file up next to it (<file>.wridge-backup); a file
+// wridge can't safely change (comments, a typo) is left alone and the page shows what to paste instead.
 
 const setupHome = () => process.env.WRIDGE_SETUP_HOME ?? homedir(); // tests point it at a temp folder
 
-/** The AI apps wridge can add itself to, with their user-wide config files. */
-export function aiApps({ platform = process.platform } = {}) {
+/** The folders apps keep their settings in: home, %APPDATA% (Windows), Application Support (macOS), ~/.config. */
+function places(platform) {
   const home = setupHome();
-  const appData = process.env.WRIDGE_SETUP_HOME ? join(home, "AppData", "Roaming") : (process.env.APPDATA ?? join(home, "AppData", "Roaming"));
-  const support = platform === "win32" ? appData : platform === "darwin" ? join(home, "Library", "Application Support") : join(home, ".config");
-  const apps = [
-    // the desktop app's Code tab reads this file too
-    { id: "claude-code", name: "Claude Code", file: join(home, ".claude.json"), key: "mcpServers", typed: true, found: existsSync(join(home, ".claude.json")) || existsSync(join(home, ".claude")) },
-    { id: "cursor", name: "Cursor", file: join(home, ".cursor", "mcp.json"), key: "mcpServers", typed: false, found: existsSync(join(home, ".cursor")) },
-    { id: "vscode", name: "VS Code", file: join(support, "Code", "User", "mcp.json"), key: "servers", typed: true, found: existsSync(join(support, "Code", "User")) },
-  ];
-  if (platform !== "linux") apps.push({ id: "claude-desktop", name: "Claude Desktop", file: join(support, "Claude", "claude_desktop_config.json"), key: "mcpServers", typed: false, found: existsSync(join(support, "Claude")) });
-  return apps;
+  const test = !!process.env.WRIDGE_SETUP_HOME;
+  const appData = test ? join(home, "AppData", "Roaming") : (process.env.APPDATA ?? join(home, "AppData", "Roaming"));
+  const xdg = test ? join(home, ".config") : (process.env.XDG_CONFIG_HOME ?? join(home, ".config"));
+  const support = platform === "win32" ? appData : platform === "darwin" ? join(home, "Library", "Application Support") : xdg;
+  return { home, appData, support, xdg, env: (name) => (test ? undefined : process.env[name]) };
+}
+
+// how an entry looks
+const plain = (cmd) => ({ command: cmd.command, args: cmd.args });
+const typed = (cmd) => ({ type: "stdio", command: cmd.command, args: cmd.args });
+
+/** The apps wridge adds itself to. `found`: paths that exist once the app has been used on this computer. */
+export const APP_LIST = [
+  // the Claude desktop app's Code tab reads this file too
+  { id: "claude-code", name: "Claude Code", file: (p) => join(p.home, ".claude.json"), key: "mcpServers", entry: typed, found: (p) => [join(p.home, ".claude.json"), join(p.home, ".claude")] },
+  { id: "claude-desktop", name: "Claude Desktop", platforms: ["win32", "darwin"], file: (p) => join(p.support, "Claude", "claude_desktop_config.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.support, "Claude")] },
+  { id: "cursor", name: "Cursor", file: (p) => join(p.home, ".cursor", "mcp.json"), key: "mcpServers", entry: plain, found: (p) => [join(p.home, ".cursor")] },
+  { id: "vscode", name: "VS Code", file: (p) => join(p.support, "Code", "User", "mcp.json"), key: "servers", entry: typed, found: (p) => [join(p.support, "Code", "User")] },
+];
+
+/** The apps for this computer, with their files and whether each has been used here. */
+export function aiApps({ platform = process.platform } = {}) {
+  const p = places(platform);
+  return APP_LIST.filter((a) => !a.platforms || a.platforms.includes(platform)).map((a) => ({
+    id: a.id,
+    name: a.name,
+    file: a.file(p),
+    key: a.key,
+    format: a.format ?? "json",
+    entry: a.entry,
+    found: a.found(p).some((f) => existsSync(f)),
+  }));
 }
 
 /** Where this wridge runs from: "npx" (npx's cache), "project" (a project's node_modules), or "installed" (global). */
@@ -125,42 +149,137 @@ function writeConfig(file, data, { backup = true } = {}) {
   renameSync(tmp, file);
 }
 
-const entryFor = (app, cmd) => (app.typed ? { type: "stdio", command: cmd.command, args: cmd.args } : { command: cmd.command, args: cmd.args });
-const sameCommand = (entry, cmd) => entry.command === cmd.command && JSON.stringify(entry.args ?? []) === JSON.stringify(cmd.args);
+/** The command line an entry runs, whichever way the app spells it (args apart, or one array). */
+function commandOf(entry) {
+  if (Array.isArray(entry.command)) return entry.command.map(String);
+  return [String(entry.command ?? ""), ...(Array.isArray(entry.args) ? entry.args.map(String) : [])];
+}
+const sameCommand = (entry, cmd) => JSON.stringify(commandOf(entry)) === JSON.stringify([cmd.command, ...cmd.args]);
+
+// ---- TOML (Codex): only the [mcp_servers.wridge] table is read or written, line by line ----
+const TOML_WRIDGE = /^\s*\[\s*mcp_servers\s*\.\s*(?:wridge|"wridge")\s*[\].]/;
+const TOML_INLINE = /^\s*(?:mcp_servers\s*\.\s*)?(?:wridge|"wridge")\s*[.=]/; // wridge = {…} or a dotted key: left alone
+function tomlTable(text) {
+  const lines = text.split(/\r?\n/);
+  let start = -1;
+  let end = lines.length;
+  let inline = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*\[/.test(lines[i])) {
+      if (TOML_WRIDGE.test(lines[i])) {
+        if (start < 0) start = i;
+      } else if (start >= 0) {
+        end = i;
+        break;
+      }
+    } else if (start < 0 && TOML_INLINE.test(lines[i])) inline = true;
+  }
+  return { lines, start, end: start < 0 ? -1 : end, inline };
+}
+const tomlValue = (line, key) => {
+  const m = new RegExp(`^\\s*${key}\\s*=\\s*(.+?)\\s*$`).exec(line);
+  if (!m) return undefined;
+  try {
+    return JSON.parse(m[1].replace(/^'(.*)'$/, (_, v) => JSON.stringify(v))); // "basic" and 'literal' strings, one-line arrays
+  } catch {
+    return null;
+  }
+};
+function readToml(file) {
+  let text;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    return err.code === "ENOENT" ? { text: "", entry: undefined } : { error: `couldn't read it (${err.code ?? err.message})`, code: "read" };
+  }
+  const t = tomlTable(text);
+  if (t.inline) return { error: "wridge is set up in a way wridge doesn't change (an inline table)", code: "not-json" };
+  if (t.start < 0) return { text, entry: undefined };
+  const entry = {};
+  for (const line of t.lines.slice(t.start + 1, t.end)) {
+    for (const key of ["command", "args", "url"]) {
+      const v = tomlValue(line, key);
+      if (v !== undefined) entry[key] = v;
+    }
+  }
+  return { text, entry };
+}
+function writeToml(file, text, entry) {
+  const t = tomlTable(text);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const table = entry ? ["[mcp_servers.wridge]", `command = ${JSON.stringify(entry.command)}`, `args = ${JSON.stringify(entry.args)}`] : [];
+  let lines = t.lines;
+  if (t.start >= 0) {
+    lines = [...lines.slice(0, t.start), ...table, ...(entry && t.end < lines.length ? [""] : []), ...lines.slice(t.end)];
+  } else if (entry) {
+    while (lines.length && lines.at(-1).trim() === "") lines.pop();
+    lines = [...lines, ...(lines.length ? [""] : []), ...table];
+  }
+  while (lines.length && lines.at(-1).trim() === "") lines.pop();
+  mkdirSync(dirname(file), { recursive: true });
+  if (existsSync(file) && !existsSync(`${file}.wridge-backup`)) copyFileSync(file, `${file}.wridge-backup`);
+  writeFileSync(`${file}.wridge-tmp`, lines.join(eol) + eol);
+  renameSync(`${file}.wridge-tmp`, file);
+}
+
+/** The app's "wridge" entry now: { entry } (undefined when there is none) or { error, code }. */
+function currentEntry(app) {
+  if (app.format === "toml") {
+    const r = readToml(app.file);
+    return r.error ? r : { entry: r.entry };
+  }
+  const { data, error, code } = readConfig(app.file);
+  if (error) return { error, code };
+  const servers = data[app.key];
+  const entry = servers && typeof servers === "object" ? servers.wridge : undefined;
+  return { entry: entry && typeof entry === "object" ? entry : undefined };
+}
 
 /**
  * What an app has now: "off", "on" (this wridge), "app" (the wridge app, over http), "other" (wridge started
  * some other way, e.g. npx or another copy) or "unreadable". `detail` says what the entry runs.
  */
 export function appState(app, cmd) {
-  const { data, error, code } = readConfig(app.file);
+  const { entry, error, code } = currentEntry(app);
   if (error) return { status: "unreadable", detail: error, reason: code };
-  const servers = data[app.key];
-  const entry = servers && typeof servers === "object" ? servers.wridge : undefined;
-  if (!entry || typeof entry !== "object") return { status: "off" };
-  if (entry.url || entry.type === "http") return { status: "app", detail: String(entry.url ?? "") };
-  return { status: sameCommand(entry, cmd) ? "on" : "other", detail: [entry.command, ...(entry.args ?? [])].join(" ") };
+  if (!entry) return { status: "off" };
+  if (entry.url || entry.type === "http" || entry.type === "remote") return { status: "app", detail: String(entry.url ?? "") };
+  return { status: sameCommand(entry, cmd) ? "on" : "other", detail: commandOf(entry).join(" ") };
 }
 
-/** The JSON to paste by hand when a file can't be changed for you. */
+/** What to paste by hand when a file can't be changed for you. */
 export function snippetFor(app, cmd) {
-  return JSON.stringify({ [app.key]: { wridge: entryFor(app, cmd) } }, null, 2);
+  const entry = app.entry(cmd);
+  if (app.format === "toml") return `[mcp_servers.wridge]\ncommand = ${JSON.stringify(entry.command)}\nargs = ${JSON.stringify(entry.args)}`;
+  return JSON.stringify({ [app.key]: { wridge: entry } }, null, 2);
 }
 
 /** Adds (or repoints) the "wridge" entry; everything else in the file stays as it was. */
 export function addToApp(app, cmd) {
+  if (app.format === "toml") {
+    const r = readToml(app.file);
+    if (r.error) throw new Error(`${app.file}: ${r.error} — left it untouched`);
+    return writeToml(app.file, r.text, app.entry(cmd));
+  }
   const { data, error } = readConfig(app.file);
   if (error) throw new Error(`${app.file}: ${error} — left it untouched`);
   if (data[app.key] !== undefined && (typeof data[app.key] !== "object" || Array.isArray(data[app.key]) || data[app.key] === null)) {
     throw new Error(`${app.file}: "${app.key}" isn't an object — left it untouched`);
   }
   data[app.key] ??= {};
-  data[app.key].wridge = entryFor(app, cmd);
+  data[app.key].wridge = app.entry(cmd);
   writeConfig(app.file, data);
 }
 
 /** Takes out only the "wridge" entry. Returns false when there was none. */
 export function removeFromApp(app) {
+  if (app.format === "toml") {
+    const r = readToml(app.file);
+    if (r.error) throw new Error(`${app.file}: ${r.error} — left it untouched`);
+    if (!r.entry) return false;
+    writeToml(app.file, r.text, null);
+    return true;
+  }
   const { data, error } = readConfig(app.file);
   if (error) throw new Error(`${app.file}: ${error} — left it untouched`);
   const servers = data[app.key];
@@ -168,6 +287,25 @@ export function removeFromApp(app) {
   delete servers.wridge;
   writeConfig(app.file, data);
   return true;
+}
+
+/** For any other MCP app: the values to type in, the common JSON, one command line, and a message for an AI. */
+export function genericSetup(cmd) {
+  const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
+  const json = JSON.stringify({ mcpServers: { wridge: { command: cmd.command, args: cmd.args } } }, null, 2);
+  return {
+    name: "wridge",
+    command: cmd.command,
+    args: cmd.args,
+    line: [cmd.command, ...cmd.args].map(quote).join(" "),
+    json,
+    prompt: `Add an MCP server to your own settings for all my projects (user-wide, not this project):
+name: wridge
+type: stdio (a local command)
+command: ${JSON.stringify(cmd.command)}
+args: ${JSON.stringify(cmd.args)}
+Keep every other setting as it is. Then tell me how to reload you so the wridge tools show up.`,
+  };
 }
 
 // ---- a project (`wridge init`) ----

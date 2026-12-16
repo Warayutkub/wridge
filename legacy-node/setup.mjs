@@ -7,7 +7,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { addToApp, aiApps, appState, installKind, installedPluginVersion, pluginDir, removeFromApp, snippetFor, userCommand } from "./install.mjs";
+import { addToApp, aiApps, appState, genericSetup, installKind, installedPluginVersion, pluginDir, removeFromApp, snippetFor, userCommand } from "./install.mjs";
 
 const FILES = {
   "/": ["setup.html", "text/html"],
@@ -41,6 +41,7 @@ export async function startSetup({ root, version, bin, openPage, idleMs = 30 * 6
     kind: installKind(bin),
     command: [command.command, ...command.args].join(" "),
     apps: aiApps().map((app) => ({ id: app.id, name: app.name, file: app.file, found: app.found, ...appState(app, command), snippet: snippetFor(app, command) })),
+    generic: genericSetup(command), // any other app that runs MCP servers
     plugin: { dir: pluginDir(), manifest: join(pluginDir(), "manifest.json"), version: installedPluginVersion(), ready: existsSync(join(pluginDir(), "manifest.json")) },
   });
 

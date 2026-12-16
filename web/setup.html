@@ -45,6 +45,27 @@
   .chip.pop { animation: chip-pop .45s cubic-bezier(.34,1.56,.64,1); }
   @keyframes chip-pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
+  .more { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--background); }
+  .more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13.5px; font-weight: 500; color: var(--text-2); border-radius: var(--r-md); transition: background .2s; }
+  .more > summary::-webkit-details-marker { display: none; }
+  .more > summary:hover { background: var(--surface-1); }
+  .more > summary .caret { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .25s; margin-right: 2px; }
+  .more[open] > summary .caret { transform: rotate(45deg); }
+  .more > summary .count { margin-left: auto; font: 12px var(--mono); color: var(--text-faint); }
+  .more .apps { border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--r-md) var(--r-md); }
+  .more[open] .apps { animation: rise .3s ease-out both; }
+  .any { display: flex; flex-direction: column; gap: 12px; }
+  .any-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+  .any-grid dt { font-size: 12.5px; color: var(--text-muted); }
+  .any-grid dd { margin: 0; min-width: 0; font: 12px/1.5 var(--mono); padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-2); word-break: break-all; }
+  .any-grid .btn { padding: 6px 10px; }
+  .any h3 { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; }
+  .any .codebox { margin: 0; }
+  .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); background: var(--surface-2); align-self: flex-start; }
+  .tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font: inherit; font-size: 12.5px; color: var(--text-muted); cursor: pointer; transition: background .2s, color .2s; }
+  .tabs button[aria-selected="true"] { background: var(--background); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .tab-panel { display: flex; flex-direction: column; gap: 10px; animation: rise .3s ease-out both; }
+  .tab-panel[hidden] { display: none; }
   .path-row { display: flex; gap: 8px; align-items: stretch; }
   .path-row .codebox { flex: 1; min-width: 0; margin: 0; }
   .howto { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
@@ -69,6 +90,8 @@
     .app { grid-template-columns: 32px minmax(0, 1fr); }
     .app-actions { grid-column: 2; }
     .path-row { flex-direction: column; }
+    .any-grid { grid-template-columns: minmax(0, 1fr) auto; }
+    .any-grid dt { grid-column: 1 / -1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .reveal, .chip.pop, .is-finished .finish-done { animation: none; }
@@ -85,14 +108,40 @@
   </header>
 
   <section class="card card-pad step reveal" id="step-apps" style="animation-delay:.06s">
-    <div class="step-head"><span class="step-num">1</span><div><h2>เพิ่มให้แอป AI</h2><p>เลือกแอปที่ใช้ เพิ่มเสร็จแล้วเปิด session ใหม่ในแอปนั้น</p></div></div>
+    <div class="step-head"><span class="step-num">1</span><div><h2>เพิ่มให้แอป AI</h2><p>ใช้ได้กับแอป AI ทุกตัวที่รองรับ MCP · แอปที่เจอในเครื่องกดเพิ่มได้เลย ตัวอื่นใช้ค่าด้านล่าง เพิ่มเสร็จแล้วเปิด session ใหม่ในแอปนั้น</p></div></div>
     <div class="apps" id="apps">
       <div class="app"><span class="skel" style="width:36px;height:36px;border-radius:10px"></span><span class="skel skel-line"></span><span></span></div>
       <div class="app"><span class="skel" style="width:36px;height:36px;border-radius:10px"></span><span class="skel skel-line"></span><span></span></div>
     </div>
+    <details class="more" id="more" hidden><summary><span class="caret"></span>แอปที่ wridge เพิ่มให้ได้ แต่ยังไม่เจอในเครื่องนี้<span class="count" id="more-count"></span></summary><div class="apps" id="apps-more"></div></details>
   </section>
 
-  <section class="card card-pad step reveal" id="step-plugin" style="animation-delay:.12s">
+  <section class="card card-pad step reveal" id="step-any" style="animation-delay:.09s">
+    <div class="step-head"><span class="step-num" aria-hidden="true">+</span><div><h2>แอป AI อื่น ๆ</h2><p>แอปไหนก็ได้ที่รองรับ MCP (ไม่อยู่ในรายการข้างบน) ใส่ค่านี้ในหน้าตั้งค่า MCP ของแอป หรือให้ AI ในแอปนั้นเพิ่มเอง</p></div></div>
+    <div class="any">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="values">กรอกเอง</button>
+        <button role="tab" aria-selected="false" data-tab="json">ไฟล์ JSON</button>
+        <button role="tab" aria-selected="false" data-tab="ai">ให้ AI ทำ</button>
+      </div>
+      <div class="tab-panel" data-panel="values">
+        <dl class="any-grid" id="any-values"></dl>
+        <p class="hint">แอปที่ให้ใส่คำสั่งเป็นบรรทัดเดียว ใช้ "ทั้งบรรทัด" · ชนิดเป็น stdio (คำสั่งในเครื่อง)</p>
+      </div>
+      <div class="tab-panel" data-panel="json" hidden>
+        <div class="codebox" id="any-json"></div>
+        <div><button class="btn btn-secondary" data-copy="json">คัดลอก</button></div>
+        <p class="hint">รูปแบบ mcpServers ที่แอปส่วนใหญ่ใช้ ใส่เฉพาะส่วน "wridge" ลงในไฟล์ของแอป ถ้าในไฟล์มี mcpServers อยู่แล้ว</p>
+      </div>
+      <div class="tab-panel" data-panel="ai" hidden>
+        <div class="codebox" id="any-prompt"></div>
+        <div><button class="btn btn-primary" data-copy="prompt">คัดลอกข้อความ</button></div>
+        <p class="hint">วางในแอป AI ที่แก้ไฟล์ในเครื่องได้ (เช่น AI แบบ agent ใน terminal หรือ editor) แล้วเปิด session ใหม่</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-pad step reveal" id="step-plugin" style="animation-delay:.14s">
     <div class="step-head"><span class="step-num">2</span><div><h2>ใส่ปลั๊กอินใน Figma</h2><p>ทำครั้งเดียวต่อเครื่อง wridge อัปเดตปลั๊กอินให้เองเมื่อมีเวอร์ชันใหม่</p></div></div>
     <div class="path-row"><div class="codebox" id="manifest">…</div><button class="btn btn-secondary" id="copy-path">คัดลอก</button><button class="btn btn-secondary" id="open-folder">เปิดโฟลเดอร์</button></div>
     <ol class="howto">
@@ -103,7 +152,7 @@
     <p class="hint">Figma บนเว็บเบราว์เซอร์ลงปลั๊กอินแบบนี้ไม่ได้ ต้องใช้แอป</p>
   </section>
 
-  <section class="card card-pad step reveal" id="step-start" style="animation-delay:.18s">
+  <section class="card card-pad step reveal" id="step-start" style="animation-delay:.2s">
     <div class="step-head"><span class="step-num">3</span><div><h2>เริ่มใช้</h2><p>ใน Figma เปิด <b>Plugins → Development → wridge</b> ใส่รหัส 6 หลักที่ AI บอก (หรือกด Show the code) แล้วสั่งงาน AI ได้เลย</p></div></div>
     <div class="finish" id="finish">
       <div class="finish-todo"><p class="hint">เสร็จแล้วกดปุ่มนี้ หน้านี้จะปิดตัว (เปิดใหม่ได้ด้วย <span class="mono">wridge setup</span>)</p></div>
@@ -145,8 +194,9 @@
     }
   }
 
+  const used = (app) => app.found || app.status !== 'off';
   function renderApps(changed) {
-    $('apps').innerHTML = state.apps.map((app, i) => {
+    const row = (app, i) => {
       const v = view(app);
       return `<div class="app${app.status === 'on' ? ' is-on' : ''}${shown ? '' : ' reveal'}" style="animation-delay:${0.1 + i * 0.05}s" data-id="${app.id}">
         <span class="app-icon" aria-hidden="true">${ICON[app.id] ?? '··'}</span>
@@ -158,22 +208,53 @@
         <div class="app-actions">${v.buttons.map(([act, label, cls]) => `<button class="btn ${cls}" data-act="${act}">${label}</button>`).join('')}</div>
         ${v.snippet ? `<div class="app-extra"><div class="codebox">${esc(app.snippet)}</div><div><button class="btn btn-secondary" data-act="copy">คัดลอก</button></div></div>` : ''}
       </div>`;
-    }).join('');
+    };
+    const here = state.apps.filter(used);
+    const rest = state.apps.filter((a) => !used(a));
+    $('apps').innerHTML = here.length ? here.map(row).join('')
+      : '<div class="app"><span class="app-icon">?</span><div class="app-main"><div class="app-name">ยังไม่เจอแอป AI ที่ wridge รู้จัก</div><div class="app-note">เลือกจากรายการข้างล่าง หรือใช้ค่าใน "แอป AI อื่น ๆ"</div></div></div>';
+    $('apps-more').innerHTML = rest.map(row).join('');
+    $('more').hidden = !rest.length;
+    $('more-count').textContent = String(rest.length);
     $('step-apps').classList.toggle('is-done', state.apps.some((a) => a.status === 'on'));
+  }
+
+  function renderAny() {
+    const g = state.generic;
+    const rows = [['ชื่อ', g.name, 'name'], ['คำสั่ง (command)', g.command, 'command'], ['อาร์กิวเมนต์ (args)', g.args.join(' '), 'args'], ['ทั้งบรรทัด', g.line, 'line']];
+    $('any-values').innerHTML = rows.map(([label, value, key]) => `<dt>${label}</dt><dd>${esc(value)}</dd><button class="btn btn-secondary" data-copy="${key}">คัดลอก</button>`).join('');
+    $('any-json').textContent = g.json;
+    $('any-prompt').textContent = g.prompt;
   }
 
   function render(changed) {
     $('ver').textContent = `v${state.version}`;
     renderApps(changed);
+    renderAny();
     $('manifest').textContent = state.plugin.manifest;
     $('step-plugin').classList.toggle('is-done', state.plugin.ready);
     shown = true;
   }
 
-  $('apps').addEventListener('click', async (e) => {
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-tab]');
+    if (!tab) return;
+    document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
+  });
+  $('step-any').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-copy]');
+    if (!btn || !state) return;
+    const g = state.generic;
+    const text = { name: g.name, command: g.command, args: g.args.join(' '), line: g.line, json: g.json, prompt: g.prompt }[btn.dataset.copy];
+    toast((await copy(text)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้ ลองเลือกข้อความเอง', { kind: 'info' });
+  });
+
+  const onAppClick = async (e) => {
     const btn = e.target.closest('button[data-act]');
     if (!btn) return;
-    const id = btn.closest('.app').dataset.id;
+    const id = btn.closest('.app')?.dataset.id;
+    if (!id) return;
     const app = state.apps.find((a) => a.id === id);
     const act = btn.dataset.act;
     if (act === 'copy') return toast((await copy(app.snippet)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้ ลองเลือกข้อความเอง', { kind: 'info' });
@@ -195,7 +276,9 @@
       setLoading(btn, false);
       toast(err.data?.state ? `แก้ไฟล์ของ ${app.name} ไม่ได้ ดูวิธีเพิ่มเองในแถวของแอป` : `ทำไม่สำเร็จ: ${err.message}`, { kind: 'error' });
     }
-  });
+  };
+  $('apps').addEventListener('click', onAppClick);
+  $('apps-more').addEventListener('click', onAppClick);
 
   $('copy-path').onclick = async () => toast((await copy(state.plugin.manifest)) ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไม่ได้ ลองเลือกข้อความเอง', { kind: 'info' });
   $('open-folder').onclick = async () => {
@@ -206,7 +289,7 @@
     try { await api('POST', '/api/done'); } catch { /* the server may already be gone */ }
     $('finish').classList.add('is-finished');
     $('step-start').classList.add('is-done');
-    document.querySelectorAll('#step-apps .btn, #step-plugin .btn').forEach((b) => b.classList.add('gone'));
+    document.querySelectorAll('#step-apps .btn, #step-plugin .btn, #step-any .btn').forEach((b) => b.classList.add('gone'));
   };
 
   api('GET', '/api/state').then((s) => { state = s; render(); }).catch((err) => {

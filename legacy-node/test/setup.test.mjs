@@ -165,3 +165,45 @@ test("init from the command line (no npm install), and a person running plain `w
   assert.match(none.stderr, /no package\.json/);
   assert.match((await run(process.execPath, [BIN, "--help"], { env })).stdout, /wridge setup/);
 });
+
+test("TOML configs (Codex): only the [mcp_servers.wridge] table is added, changed or removed", async () => {
+  const { addToApp, appState, removeFromApp, snippetFor } = await import("../install.mjs");
+  const file = join(HOME, "codex", "config.toml");
+  const app = { id: "t", name: "T", file, format: "toml", entry: (c) => ({ command: c.command, args: c.args }) };
+  const cmd = { command: "C:\\Program Files\\nodejs\\node.exe", args: ["C:\\npm\\bin.mjs"] };
+  assert.equal(appState(app, cmd).status, "off");
+  addToApp(app, cmd); // no file yet
+  assert.equal(readFileSync(file, "utf8"), '[mcp_servers.wridge]\ncommand = "C:\\\\Program Files\\\\nodejs\\\\node.exe"\nargs = ["C:\\\\npm\\\\bin.mjs"]\n');
+  assert.equal(appState(app, cmd).status, "on");
+
+  const before = 'model = "o5"\r\n# my servers\r\n[mcp_servers.db]\r\ncommand = "db"\r\n\r\n[mcp_servers.wridge]\r\ncommand = "npx"\r\nargs = ["-y", "@warayut/wridge"]\r\n[mcp_servers.wridge.env]\r\nA = "1"\r\n\r\n[profiles.fast]\r\nmodel = "mini"\r\n';
+  writeFileSync(file, before);
+  assert.deepEqual(appState(app, cmd), { status: "other", detail: "npx -y @warayut/wridge" });
+  addToApp(app, cmd);
+  const after = readFileSync(file, "utf8");
+  assert.ok(after.includes('[mcp_servers.db]\r\ncommand = "db"\r\n'), "other tables stay, with the file's line ends");
+  assert.ok(after.includes('[mcp_servers.wridge]\r\ncommand = "C:\\\\Program Files\\\\nodejs\\\\node.exe"\r\nargs = ["C:\\\\npm\\\\bin.mjs"]\r\n\r\n[profiles.fast]'));
+  assert.ok(!after.includes("[mcp_servers.wridge.env]") && !after.includes("npx"), "the old wridge table is replaced whole");
+  assert.equal(appState(app, cmd).status, "on");
+  assert.equal(readFileSync(`${file}.wridge-backup`, "utf8"), before);
+
+  assert.equal(removeFromApp(app), true);
+  assert.equal(readFileSync(file, "utf8"), 'model = "o5"\r\n# my servers\r\n[mcp_servers.db]\r\ncommand = "db"\r\n\r\n[profiles.fast]\r\nmodel = "mini"\r\n');
+  assert.equal(removeFromApp(app), false);
+
+  // wridge written as an inline table: left alone, the page shows what to paste
+  writeFileSync(file, '[mcp_servers]\nwridge = { command = "x" }\n');
+  assert.equal(appState(app, cmd).status, "unreadable");
+  assert.throws(() => addToApp(app, cmd), /left it untouched/);
+  assert.match(snippetFor(app, cmd), /^\[mcp_servers\.wridge\]\ncommand = /);
+});
+
+test("any other MCP app: the values, the common JSON, one command line and a message for an AI", async () => {
+  const { genericSetup } = await import("../install.mjs");
+  const g = genericSetup({ command: "C:\\Program Files\\nodejs\\node.exe", args: ["C:\\npm\\bin.mjs"] });
+  assert.equal(g.name, "wridge");
+  assert.equal(g.line, '"C:\\Program Files\\nodejs\\node.exe" C:\\npm\\bin.mjs');
+  assert.deepEqual(JSON.parse(g.json), { mcpServers: { wridge: { command: "C:\\Program Files\\nodejs\\node.exe", args: ["C:\\npm\\bin.mjs"] } } });
+  assert.match(g.prompt, /name: wridge/);
+  assert.match(g.prompt, /user-wide/);
+});
