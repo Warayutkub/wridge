@@ -152,7 +152,7 @@
     // the title is drawn above: drop the guide's own first heading from the body
     const body = (s.body ?? '').replace(/^\s*#\s+.+\n?/, '');
     box.innerHTML = `<div class="sk-in">
-      <div class="sk-meta"><span class="w-pill sans dot ${a.tone}">${esc(a.label.toLowerCase())}</span><span class="path" title="${esc(s.file)}">${esc(s.file)} · ${tokens(s.tokens)}</span><button class="btn btn-secondary sk-open" type="button"><span class="w-icon">${window.ui.icon('folder')}</span>Open file</button></div>
+      <div class="sk-meta"><span class="w-pill sans dot ${a.tone}">${esc(a.label.toLowerCase())}</span><span class="path" title="${esc(s.file)}">${esc(s.file)} · ${tokens(s.tokens)}</span><!-- app --><button class="btn btn-secondary sk-open" type="button"><span class="w-icon">${window.ui.icon('folder')}</span>Open file</button><!-- /app --></div>
       <h1>${esc(title)}</h1>
       <p class="sk-desc">${inline(s.description)}</p>
       <hr class="sk-rule">
@@ -160,7 +160,7 @@
     box.scrollTop = 0;
     // opens the guide in VS Code (server: POST /api/skills/open, only names from the skills list)
     const open = box.querySelector('.sk-open');
-    open.onclick = async () => {
+    if (open) open.onclick = async () => { // not in the npm edition: its skills live inside the package
       window.ui.setLoading(open, true, 'Opening…');
       try {
         const res = await fetch('/api/skills/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: s.file }) });

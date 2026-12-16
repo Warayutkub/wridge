@@ -70,7 +70,7 @@
 <header class="topbar">
   <div class="topbar-left">
     <a class="wordmark" href="/"><span data-icon="logo"></span>wridge</a>
-    <nav class="nav"><a href="/" aria-current="page">หน้าควบคุม</a><a href="/graph">แผนผังดีไซน์</a><a href="/code">กราฟโค้ด</a><a href="/data">โครงสร้างข้อมูล</a><a href="/flows">โฟล</a><a href="/motion">โมชัน</a><a href="/pdf">เอกสาร PDF</a><a href="/skills">สกิล</a></nav>
+    <nav class="nav"><a href="/" aria-current="page">หน้าควบคุม</a><!-- app --><a href="/graph">แผนผังดีไซน์</a><a href="/code">กราฟโค้ด</a><a href="/data">โครงสร้างข้อมูล</a><a href="/flows">โฟล</a><a href="/motion">โมชัน</a><a href="/pdf">เอกสาร PDF</a><!-- /app --><a href="/skills">สกิล</a></nav>
   </div>
   <div class="topbar-right">
     <span class="meta-mono" id="version">localhost</span>
@@ -86,8 +86,10 @@
     </div>
     <div class="actions">
       <button class="btn btn-secondary" id="pause-btn">หยุดรับคำสั่งชั่วคราว</button>
+      <!-- app -->
       <button class="btn btn-primary" id="restart-btn">รีสตาร์ท</button>
       <button class="btn btn-danger" id="stop-btn">ปิด server</button>
+      <!-- /app -->
     </div>
   </div>
 
@@ -110,6 +112,7 @@
     </section>
 
     <aside class="side">
+      <!-- app -->
       <section class="card card-pad stack">
         <h2>ใช้กับ session ที่เปิดอยู่แล้ว</h2>
         <p class="prompt-hint">คัดลอกไปวางใน session ก่อนสั่งงาน Figma — session ที่เปิดหลัง server ได้คู่มืออัตโนมัติ</p>
@@ -119,20 +122,38 @@
           <a class="btn btn-ghost" href="/guide" target="_blank" rel="noopener">เปิดคู่มือ</a>
         </div>
       </section>
+      <!-- /app -->
+      <!-- frontend -->
+      <section class="card card-pad stack">
+        <h2>ตั้งค่า (ครั้งเดียว)</h2>
+        <p class="prompt-hint">1. ใส่ wridge ในแอป AI — Claude Code ใช้คำสั่งนี้ ส่วน Cursor, VS Code และ Claude Desktop ดูวิธีใน README</p>
+        <div class="codebox">claude mcp add wridge -- npx -y wridge-frontend</div>
+        <p class="prompt-hint">2. ลงปลั๊กอิน แล้วใน Figma แอปเลือก Plugins → Development → Import plugin from manifest…</p>
+        <div class="codebox">npx wridge-frontend plugin</div>
+        <div class="actions"><a class="btn btn-ghost" href="/guide" target="_blank" rel="noopener">เปิดคู่มือของ AI</a></div>
+      </section>
+      <!-- /frontend -->
 
       <section class="card card-pad stack">
         <h2>การเชื่อมต่อ</h2>
+        <!-- app -->
         <div class="kv"><span>MCP</span><span id="k-mcp">—</span></div>
+        <!-- /app -->
+        <!-- frontend -->
+        <div class="kv"><span>AI ที่ใช้อยู่</span><span id="k-sessions">—</span></div>
+        <!-- /frontend -->
         <div class="kv"><span>Profile</span><span id="k-profile">—</span></div>
         <div class="kv"><span>Plugin</span><span id="k-plugin">—</span></div>
         <div class="kv"><span>Skills</span><span id="k-skills">—</span></div>
       </section>
 
+      <!-- app -->
       <section class="card card-pad stack promo">
         <h2>แผนผังดีไซน์</h2>
         <p>ดูหน้าจอ flow และ component ทั้งไฟล์เป็นมายแมพ — คลิกกางเข้าไปดูข้างในแต่ละ frame ได้</p>
         <a class="btn btn-primary" href="/graph">เปิดแผนผัง →</a>
       </section>
+      <!-- /app -->
     </aside>
   </div>
 </main>
@@ -142,7 +163,7 @@
     <div class="empty-icon bad" data-icon="unplug"></div>
     <div>
       <h1>เชื่อมต่อ server ไม่ได้</h1>
-      <p>server ของ wridge ไม่ได้ทำงานอยู่ เปิดแอป wridge (ไอคอนแมวในถาด) แล้วกด Start server หน้านี้จะเชื่อมต่อเองอัตโนมัติ</p>
+      <!-- app --><p>server ของ wridge ไม่ได้ทำงานอยู่ เปิดแอป wridge (ไอคอนแมวในถาด) แล้วกด Start server หน้านี้จะเชื่อมต่อเองอัตโนมัติ</p><!-- /app --><!-- frontend --><p>wridge ทำงานพร้อมแอป AI ของคุณ เปิดแอป AI ที่ใส่ wridge ไว้ (เช่น Claude Code หรือ Cursor) แล้วหน้านี้จะเชื่อมต่อเองอัตโนมัติ</p><!-- /frontend -->
     </div>
     <div class="retry"><span class="spinner"></span>กำลังลองเชื่อมต่อใหม่ทุก 3 วินาที</div>
     <div class="actions"><button class="btn btn-primary" id="retry-btn">ลองตอนนี้</button></div>
@@ -219,7 +240,7 @@
     $('meta').textContent = `ตัวกลางระหว่าง Figma กับ AI · pid ${s.pid} · ทำงานมา ${since(s.startedAt)}`;
 
     $('pause-btn').textContent = s.paused ? 'รับคำสั่งต่อ' : 'หยุดรับคำสั่งชั่วคราว';
-    if (!isRestarting) setLoading($('restart-btn'), false);
+    if (!isRestarting && $('restart-btn')) setLoading($('restart-btn'), false);
 
     const banners = [];
     if (!s.pluginConnected) banners.push(banner('warn', 'warn', 'ยังไม่ได้เชื่อมต่อกับ Figma', 'เปิด Figma → Plugins → Development → wridge แล้วหน้านี้จะอัปเดตเอง'));
@@ -235,11 +256,12 @@
     $('h-today').textContent = t.count ? `${t.errors} error · เฉลี่ย ${duration(Math.round(t.totalMs / t.count))}` : 'ยังไม่มีคำสั่งวันนี้';
     $('s-ports').textContent = `${s.ports.plugin} · ${s.ports.http}`;
 
-    $('k-mcp').textContent = `http://127.0.0.1:${s.ports.http}/mcp`;
+    if ($('k-mcp')) $('k-mcp').textContent = `http://127.0.0.1:${s.ports.http}/mcp`;
+    if ($('k-sessions')) $('k-sessions').textContent = `${s.sessions ?? 1} ตัว`;
     $('k-profile').textContent = `core · ${s.coreToolCount} เครื่องมือ`;
     $('k-plugin').textContent = `ws://localhost:${s.ports.plugin}`;
     $('k-skills').textContent = `${s.skillCount} skill · โหลดเมื่อใช้`;
-    $('prompt').textContent =
+    if ($('prompt')) $('prompt').textContent =
       `ก่อนทำงาน Figma ให้อ่านคู่มือ ${s.guidePath} ให้จบก่อน แล้วทำตามนั้น\n` +
       `ถ้าไม่มีเครื่องมือ MCP ชื่อ wridge ให้ใช้ CLI: "${s.cliPath}" <tool> key=value\n` +
       `ห้ามเขียน helper หรือตัวเรียก MCP เอง`;
@@ -253,8 +275,8 @@
     if (!history.length) {
       box.innerHTML = `<div class="empty">${ui.emptyIcon("inbox")}<h3>ยังไม่มีคำสั่ง</h3>
         <p>เปิด session AI แล้วสั่งงาน Figma — คำสั่งจะขึ้นที่นี่ทันที</p>
-        <button class="btn btn-primary" id="copy-empty">คัดลอกข้อความเริ่มต้น</button></div>`;
-      $('copy-empty').onclick = copyPrompt;
+        ${$('prompt') ? '<button class="btn btn-primary" id="copy-empty">คัดลอกข้อความเริ่มต้น</button>' : ''}</div>`;
+      if ($('copy-empty')) $('copy-empty').onclick = copyPrompt;
       return;
     }
     box.innerHTML = history.map((h) => {
@@ -294,7 +316,7 @@
       if (restarting && Date.now() < restarting.until) { timer = setTimeout(refresh, 1000); return; }
       if (restarting) {
         restarting = null;
-        setLoading($('restart-btn'), false);
+        if ($('restart-btn')) setLoading($('restart-btn'), false);
         toast('รีสตาร์ทไม่สำเร็จ', { kind: 'error', action: 'ลองอีกครั้ง', onAction: refresh });
       }
       showOffline();
@@ -324,11 +346,12 @@
     refresh();
   }
 
-  $('copy-btn').onclick = copyPrompt;
+  if ($('copy-btn')) $('copy-btn').onclick = copyPrompt;
   $('pause-btn').onclick = togglePause;
   $('retry-btn').onclick = () => { setLoading($('retry-btn'), true, 'กำลังลอง…'); refresh().finally(() => setLoading($('retry-btn'), false)); };
 
-  $('restart-btn').onclick = async () => {
+  // the npm edition (wridge-frontend) runs inside the AI app: no restart or stop here
+  if ($('restart-btn')) $('restart-btn').onclick = async () => {
     const ok = await confirmDialog({
       title: 'รีสตาร์ท server?',
       body: 'คำสั่งที่กำลังทำอยู่จะถูกยกเลิก แล้ว server จะกลับมาใน 2–3 วินาที ปลั๊กอินจะเชื่อมต่อใหม่เอง',
@@ -346,7 +369,7 @@
     timer = setTimeout(refresh, 1200);
   };
 
-  $('stop-btn').onclick = async () => {
+  if ($('stop-btn')) $('stop-btn').onclick = async () => {
     const ok = await confirmDialog({
       title: 'ปิด server?',
       body: 'AI ทุก session จะสั่งงาน Figma ไม่ได้จนกว่าจะกด Start server ในแอป wridge — หน้านี้จะใช้งานไม่ได้ด้วย',

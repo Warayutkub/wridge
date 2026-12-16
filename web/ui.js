@@ -303,7 +303,9 @@
 
   // ---- Side menu shared by every page (Figma "Brain · Prototype"): brain / design / code groups, the
   // project picker, and a status light. Each page's own top bar stays as its toolbar; its old nav is hidden.
-  const NAV = [
+  // wridge-frontend (npm) serves only the overview and the skills, and marks its pages data-edition="frontend".
+  const FRONTEND = document.documentElement.dataset.edition === 'frontend';
+  const NAV = FRONTEND ? [{ label: 'Figma', items: [['/', 'Overview']] }] : [
     { label: 'Project', items: [['/tasks', 'Tasks'], ['/brain', 'Notes'], ['/reports', 'Reports'], ['/github', 'GitHub']] },
     { label: 'Figma', items: [['/graph', 'Design map'], ['/motion', 'Motion'], ['/pdf', 'PDF']] },
     { label: 'Code', code: true, items: [['/code', 'Code graph'], ['/data', 'Data'], ['/flows', 'Flows']] },
@@ -320,10 +322,10 @@
     const side = document.createElement('aside');
     side.className = 'side-nav';
     side.setAttribute('aria-label', 'Menu');
-    side.innerHTML = `<a class="wordmark" href="/brain"><span data-icon="logo"></span>wridge</a>
+    side.innerHTML = `<a class="wordmark" href="${FRONTEND ? '/' : '/brain'}"><span data-icon="logo"></span>wridge</a>
       <div class="side-project"></div>
       <nav class="side-groups">${NAV.map((g) => `<div class="side-group"${g.code ? ' data-code' : ''}><div class="side-label">${esc(g.label)}</div>${g.items.map(item).join('')}</div>`).join('')}</nav>
-      <div class="side-foot">${item(['/skills', 'Skills'])}<a class="side-status" href="/app" title="Open the wridge window page"><span class="dot"></span><span class="txt">Checking…</span></a></div>`;
+      <div class="side-foot">${item(['/skills', 'Skills'])}<a class="side-status" href="${FRONTEND ? '/' : '/app'}" title="${FRONTEND ? 'Overview' : 'Open the wridge window page'}"><span class="dot"></span><span class="txt">Checking…</span></a></div>`;
     const main = document.createElement('div');
     main.className = 'shell-main';
     main.append(...[...document.body.childNodes].filter((n) => !(n.nodeType === 1 && (n.matches('script') || n.matches('.toasts')))));
@@ -343,7 +345,7 @@
     const slot = side.querySelector('.side-project');
     const own = main.querySelector('#picker');
     if (own) slot.append(own);
-    shellProjects(slot, !own);
+    if (!FRONTEND) shellProjects(slot, !own); // no code projects in the npm edition
     setActive(here());
     shellStatus();
     icons(side);
