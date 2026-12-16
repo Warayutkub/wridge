@@ -1,4 +1,5 @@
-// The plugin WebSocket refuses real web origins (the plugin iframe sends Origin "null").
+// The plugin WebSocket refuses real web origins (the plugin iframe sends Origin "null"). An accepted
+// socket says hello without a token, so both servers must ask it to pair (pairing.mjs / pairing.rs).
 //   node server/app/parity/ws-guard.mjs <wsPort> [<otherWsPort>]   (never 3155/3055)
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -13,11 +14,13 @@ function attempt(port, origin) {
   return new Promise((resolve) => {
     const ws = new WebSocket(`ws://localhost:${port}`, origin === undefined ? {} : { origin });
     ws.on("unexpected-response", (_req, res) => resolve(`refused ${res.statusCode}`));
+    ws.on("open", () => ws.send(JSON.stringify({ type: "hello", fileName: "guard", editorType: "figma" })));
     ws.on("message", (raw) => {
       const msg = JSON.parse(raw.toString());
       ws.close();
-      resolve(`accepted, status ${JSON.stringify({ ...msg, dashboard: msg.dashboard.replace(/\d+$/, "<port>") })}`);
+      resolve(`accepted, then ${JSON.stringify(msg.dashboard ? { ...msg, dashboard: msg.dashboard.replace(/\d+$/, "<port>") } : msg)}`);
     });
+    setTimeout(() => { ws.terminate(); resolve("accepted, no answer to hello in 5 s"); }, 5000).unref();
     ws.on("error", (e) => resolve(`error ${e.message.replace(/\d{4}/g, "<port>")}`));
   });
 }
