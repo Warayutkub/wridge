@@ -47,6 +47,9 @@
 - I4 คำสั่งอื่น: `wridge` เฉย ๆ ในหน้าต่างพิมพ์คำสั่ง → แสดงวิธีใช้ (ไม่ค้างรอ MCP); `wridge update`
 - I5 help, README, AI_GUIDE, dashboard; เทส; 1.12.0; pack; ลองติดตั้งจริงทั้งสองแบบ; installer
 
+สถานะ 2026-12-16: I1–I5 เสร็จบน `feat/install-modes` (ยังไม่ push) · Node 150 เทส (ผ่าน 147 ข้าม 3) · Rust 71 ผ่าน · ติดตั้งจริงจาก tgz: global ใน prefix ชั่วคราว → `wridge setup` เพิ่มให้ Claude Code / Codex / Copilot CLI → เปิด MCP ตามคำสั่งในไฟล์ได้ 41 tools; โปรเจกต์ → `init` 3 ไฟล์ → เปิดได้ทั้ง 3 แบบ
+ยังไม่ได้ลอง: Figma จริง (ปุ่ม Show the code, plugin ที่อัปเดตเอง), Mac, แอป AI จริงอ่านไฟล์ที่เขียน (ทดสอบด้วยการเปิดคำสั่งเดียวกับที่แอปจะเปิด)
+
 ## อ้างอิง (อ่าน 2026-12-16)
 - Claude Code: https://code.claude.com/docs/en/mcp (`.mcp.json`, `${VAR:-default}`, `CLAUDE_PROJECT_DIR`, `add-json --scope user`, ขออนุมัติ server ของโปรเจกต์)
 - VS Code: https://code.visualstudio.com/docs/copilot/reference/mcp-configuration (`servers`, `cwd` ค่าเริ่มต้นเป็น workspace folder; `.vscode/mcp.json` และ profile `mcp.json` เลิกใช้ ก.พ. 2027 → ต่อไปย้ายไป `.mcp.json` / `~/.copilot/mcp-config.json`)
