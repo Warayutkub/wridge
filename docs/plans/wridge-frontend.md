@@ -1,7 +1,7 @@
 # แผน: wridge-frontend (npm)
 
 สถานะ: **อนุมัติแล้ว 2026-12-16** · ทำบน branch `feat/frontend-npm` · การ์ด T-23 · decision D-8
-ความคืบหน้า: F1 ✓ · F2 ✓ · F3 ✓ (2026-12-16) · **หยุดรอก่อน F4**
+ความคืบหน้า: F1 ✓ · F2 ✓ · F3 ✓ (2026-12-16) · F4 ไม่ทำ (ไม่ขึ้น Community) · ถัดไป F5
 
 ## เป้าหมาย
 แจก wridge รุ่นสำหรับคนทำ **frontend** ให้ใช้ได้ทุกระบบ ทั้ง Windows, Mac และ Linux (แอปตอนนี้ลงได้แค่ Windows) ติดตั้งด้วยคำสั่งเดียว:
@@ -93,7 +93,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 - คำสั่ง `npx wridge-frontend plugin` คัดลอก plugin ไปไว้ที่ถาวร (`~/.wridge/figma-plugin`) แล้วบอกขั้นตอน: Figma → Plugins → Development → Import plugin from manifest
 - **ข้อจำกัด:** ใช้ได้แค่ Figma แบบแอป (Windows/Mac) **Linux ใช้ไม่ได้** เพราะไม่มีแอป Figma และ Figma บนเว็บ import plugin แบบ development ไม่ได้
 
-**ขั้นที่ 2: เผยแพร่บน Figma Community** (แนะนำ คนลงกดปุ่มเดียว)
+**ขั้นที่ 2: เผยแพร่บน Figma Community** — **ไม่ทำ (ตัดสิน 2026-12-16)** แจก plugin แบบขั้นที่ 1 อย่างเดียว เก็บรายละเอียดข้างล่างไว้เผื่อเปลี่ยนใจ
 - เอกสาร Figma ยอมให้ `allowedDomains` มี localhost ได้ แต่ต้องเขียน `reasoning` และข้อความนี้จะแสดงบนหน้า Community เช่น "ต่อกับ wridge ที่รันอยู่บนเครื่องของคุณเท่านั้น ไม่ส่งข้อมูลออกนอกเครื่อง"
 - **ปิด `enablePrivatePluginApi`** เพราะ plugin สาธารณะใช้ไม่ได้
   - ตอนนี้ใช้อยู่แค่ `figma.fileKey` ไว้ให้หน้าต่างแอปจำไฟล์ได้แม้เปลี่ยนชื่อ และโค้ดรับกรณีไม่มีค่าไว้แล้ว (`?? null`)
@@ -162,7 +162,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 | F1 แยก engine | แยกเครื่องมือแอปออกจาก `tools.mjs`, เพิ่ม profile `frontend`, ใส่เครื่องหมายแยกรุ่นใน skill และ AI_GUIDE | แอปทำงานเหมือนเดิม และ parity ผ่าน |
 | F2 แพ็กเกจ | `packages/frontend`: entry, ศูนย์กลาง/ส่งต่อ, build, README, หน้า localhost แบบย่อ | `npm pack` แล้วใช้กับ Claude Code บนเครื่องนี้ได้ |
 | F3 จับคู่ | ระบบรหัสจับคู่ใน server ทั้ง Node และ Rust และใน plugin | แอปกับ npm ปลอดภัยเท่ากัน |
-| F4 plugin สาธารณะ | manifest สำหรับเผยแพร่ (localhost + reasoning, ปิด private API), เทสแบบ dev ก่อน | ไฟล์พร้อมส่งรีวิว ⏸ คุณกดส่งบน Figma |
+| ~~F4 plugin สาธารณะ~~ | ไม่ทำ: ไม่ขึ้น Figma Community (ตัดสิน 2026-12-16) | plugin แจกผ่าน `npx wridge-frontend plugin` อย่างเดียว |
 | F5 ออกของ | เทส Linux, ออกพร้อมแอป 1.11.0 | ⏸ คุณกด `npm publish` และ Publish release |
 
 **ภายหลัง**
@@ -175,9 +175,10 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 1. ชื่อแพ็กเกจ `wridge-frontend`
 2. skill 18 ตัวตามตาราง (ไม่ใส่ seo, code-review)
 3. ไม่ใส่ code graph / project memory ใน v1
-4. plugin: ทาง 1 ก่อน (แนบไปกับแพ็กเกจ, import เอง — Windows/Mac) แล้วค่อยขึ้น Figma Community เมื่อเทสแบบเผยแพร่ผ่าน
+4. plugin: ทาง 1 (แนบไปกับแพ็กเกจ, import เอง — Windows/Mac) ~~แล้วค่อยขึ้น Figma Community~~ → ดูข้อ 10
 5. ทำระบบรหัสจับคู่ก่อนแจก
 6. ที่อยู่: repo เดิม โฟลเดอร์ `packages/frontend/` (มีแค่ entry + build + README; ของจริงหยิบจาก legacy-node / figma-plugin / skills ตอน build; dist ไม่เข้า git; เวอร์ชันอ่านจากแอป)
 7. publish: ผมเตรียม + `--dry-run` + ลอง `npm pack` จริง; คุณกด `npm publish` ด้วยบัญชีตัวเอง (2FA); อีเมลบัญชี npm จะโชว์ในข้อมูลแพ็กเกจ
 8. หน้า localhost แบบย่อ (หน้าควบคุม, Skills, Motion, ตั้งค่า plugin) อยู่ใน F2
 9. ทำต่อถึง F3 รวดเดียว แล้วหยุดก่อน F4
+10. ไม่ขึ้น Figma Community: ตัด F4 ออก plugin แจกผ่าน `npx wridge-frontend plugin` แล้ว import เองในแอป Figma (Windows/Mac) อย่างเดียว ใช้ Figma บนเว็บและ Linux ไม่ได้ ยังคง `enablePrivatePluginApi` ไว้ (2026-12-16)
