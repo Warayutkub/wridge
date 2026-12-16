@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>wridge — Figma and code, for your AI</title>
-<meta name="description" content="wridge lets Claude Code read and build in your Figma files, keeps a brain of what you agreed, and runs entirely on your computer. Free for Windows.">
+<meta name="description" content="wridge lets Claude Code read and build in your Figma files, keeps a brain of what you agreed, and runs entirely on your computer. Free for Windows, and on npm for macOS and Linux.">
 <meta property="og:title" content="wridge — Figma and code, for your AI">
 <meta property="og:description" content="Your AI asks. wridge carries it across. Figma builds.">
 <meta property="og:image" content="https://warayutkub.github.io/wridge/assets/img/app-overview.webp">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
       <b>wridge</b><span class="ver mono" data-version>1.5.0</span>
     </a>
     <nav class="links" aria-label="Sections">
-      <a href="#how">How it works</a><a href="#memory">Memory</a><a href="#plan">Plan</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/Warayutkub/wridge">GitHub</a>
+      <a href="#how">How it works</a><a href="#memory">Memory</a><a href="#plan">Plan</a><a href="#install">Install</a><a href="#npm">npm</a><a href="#faq">FAQ</a><a href="https://github.com/Warayutkub/wridge">GitHub</a>
     </nav>
     <a class="btn btn-dark btn-sm" data-download href="https://github.com/Warayutkub/wridge/releases/latest">Download</a>
   </div>
@@ -33,7 +33,7 @@
   <!-- hero -->
   <section class="hero wrap">
     <div class="hero-text">
-      <p class="label">◇ Wisdom Bridge · for Windows</p>
+      <p class="label">◇ Wisdom Bridge · Windows app + npm</p>
       <h1 class="reveal-lines"><span>Figma and code,</span><span>for your AI.</span></h1>
       <p class="lede">wridge lets Claude Code read and build in your Figma files, keeps a brain of what you agreed, and runs entirely on your computer.</p>
       <div class="row">
@@ -41,6 +41,7 @@
         <a class="btn btn-light" href="https://github.com/Warayutkub/wridge">View on GitHub <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13 13 7M8 7h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
       <p class="fine mono">Free to use · runs on localhost · Claude Code or any MCP client</p>
+      <a class="npm-line mono" href="#npm"><span>Smaller edition ·</span> npm install -g @warayut/wridge <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M6 11l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </div>
     <div class="stage" aria-hidden="true">
       <img class="sticker bob" src="assets/stickers/working.webp" alt="" width="400" height="400">
@@ -173,7 +174,7 @@
   <section id="install" class="band band-side">
     <div class="wrap">
       <div class="head">
-        <div><p class="label">◇ Install</p><h2>Running in four steps.</h2></div>
+        <div><p class="label">◇ Install · Windows app</p><h2>Running in four steps.</h2></div>
         <img class="sticker pop" src="assets/stickers/point.webp" alt="" width="150" height="150" loading="lazy">
       </div>
       <ol class="install">
@@ -182,6 +183,86 @@
         <li><span class="mono">03</span><b>Add the plugin</b><p>In Figma desktop: <em>Plugins → Development → Import plugin from manifest</em>. wridge shows where the file is.</p></li>
         <li><span class="mono">04</span><b>Connect your AI</b><p><em>Settings → Connect an AI → Set up Claude Code</em>. Start a new session and ask away.</p></li>
       </ol>
+    </div>
+  </section>
+
+  <!-- npm: the Figma side of wridge, for any computer -->
+  <section id="npm" class="band">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="label">◇ npm edition · Windows, macOS, Linux</p>
+          <h2 class="big">A smaller wridge<br>that runs with npm.</h2>
+          <p class="lede">Just the Figma side: the Figma tools and 18 design and frontend skills, with no app to install. Your AI app starts it when it needs it — on Windows, macOS or Linux, with Node.js 20 or newer.</p>
+        </div>
+        <img class="sticker pop" src="assets/stickers/music.webp" alt="" width="170" height="150" loading="lazy">
+      </div>
+
+      <div class="ways">
+        <div class="map-list" role="tablist" aria-label="Ways to add wridge from npm">
+          <button class="map" role="tab" id="way-you" aria-selected="true" aria-controls="term"><span class="mono">01</span><b>For you</b><p>Install it once, then press <em>Add</em> next to each AI app you use. It works in every folder.</p><small class="mono">every folder · one page</small></button>
+          <button class="map" role="tab" id="way-team" aria-selected="false" aria-controls="term" tabindex="-1"><span class="mono">02</span><b>For a project</b><p>Adds wridge to the project and writes its MCP files. Commit them, and everyone on the team has it.</p><small class="mono">shared through git</small></button>
+          <button class="map" role="tab" id="way-any" aria-selected="false" aria-controls="term" tabindex="-1"><span class="mono">03</span><b>Any MCP app</b><p>No install first. Paste this into the app’s MCP settings and it runs wridge for you.</p><small class="mono">by hand · any app</small></button>
+        </div>
+
+        <figure class="term" id="term" role="tabpanel" aria-labelledby="way-you">
+          <div class="panel-head"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 6 4 4-4 4M10 14h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono term-title">Terminal</span>
+            <button class="copy mono" type="button" aria-label="Copy the commands"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 4.5H6A1.5 1.5 0 0 0 4.5 6v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Copy</span></button>
+          </div>
+
+          <div class="term-body mono" data-way="way-you" data-copy="npm install -g @warayut/wridge&#10;wridge setup">
+            <p class="cmd"><i>$</i><span>npm install -g @warayut/wridge</span></p>
+            <p class="cmd"><i>$</i><span>wridge setup</span></p>
+            <p class="note"># a page opens: press Add next to each AI app</p>
+            <ul class="apps">
+              <li class="on">Claude Code</li><li class="on">Cursor</li><li>VS Code</li><li>Codex</li><li>Claude Desktop</li><li>Antigravity</li><li>Gemini CLI</li><li>Copilot CLI</li><li>Windsurf</li><li>Kiro</li><li>LM Studio</li><li class="any">+ any MCP app</li>
+            </ul>
+          </div>
+
+          <div class="term-body mono" data-way="way-team" data-copy="npx @warayut/wridge init" hidden>
+            <p class="cmd"><i>$</i><span>npx @warayut/wridge init</span></p>
+            <ul class="files">
+              <li><b>package.json</b><em>devDependency @warayut/wridge</em></li>
+              <li><b>.mcp.json</b><em>Claude Code · Copilot CLI</em></li>
+              <li><b>.cursor/mcp.json</b><em>Cursor</em></li>
+              <li><b>.vscode/mcp.json</b><em>VS Code</em></li>
+            </ul>
+            <p class="note"># commit them; teammates run npm install</p>
+          </div>
+
+          <div class="term-body mono" data-way="way-any" data-title="mcp.json" data-copy='{&#10;  "mcpServers": {&#10;    "wridge": { "command": "npx", "args": ["-y", "@warayut/wridge"] }&#10;  }&#10;}' hidden>
+<pre class="json">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"wridge"</span>: { <span class="k">"command"</span>: <span class="s">"npx"</span>, <span class="k">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"@warayut/wridge"</span>] }
+  }
+}</pre>
+            <p class="note"># on Windows: "command": "cmd", "args": ["/c", "npx", "-y", "@warayut/wridge"]</p>
+          </div>
+        </figure>
+      </div>
+
+      <div class="npm-more">
+        <div>
+          <p class="label">◇ Then, once per computer</p>
+          <ol class="install two">
+            <li><span class="mono">01</span><b>Add the plugin</b><p>In the Figma desktop app: <em>Plugins → Development → Import plugin from manifest</em>, and pick <code>manifest.json</code> in <code>~/.wridge/figma-plugin</code>. wridge keeps it up to date.</p></li>
+            <li><span class="mono">02</span><b>Pair</b><p>The plugin asks for a 6-digit code once. <em>Show the code</em> brings it up, and your AI tells you too.</p></li>
+          </ol>
+        </div>
+        <div>
+          <p class="label">◇ npm or the app?</p>
+          <table class="compare">
+            <thead><tr><th scope="col"><span class="sr">Feature</span></th><th scope="col">npm</th><th scope="col">Windows app</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Figma tools and 18 skills</th><td><i class="yes" aria-label="Yes"></i></td><td><i class="yes" aria-label="Yes"></i></td></tr>
+              <tr><th scope="row">Runs on</th><td class="mono">Windows · macOS · Linux</td><td class="mono">Windows 10 / 11</td></tr>
+              <tr><th scope="row">Starts</th><td>with your AI app</td><td>from the tray</td></tr>
+              <tr><th scope="row">Brain, code and data graphs</th><td><i class="no" aria-label="No"></i></td><td><i class="yes" aria-label="Yes"></i></td></tr>
+              <tr><th scope="row">Tasks, reports, GitHub</th><td><i class="no" aria-label="No"></i></td><td><i class="yes" aria-label="Yes"></i></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -209,7 +290,8 @@
       <h2>Questions</h2>
       <div class="faq">
         <details open><summary>Windows says the publisher is unknown.</summary><p>wridge isn’t signed with a paid certificate yet. Choose <em>More info → Run anyway</em> — it is the same file as on GitHub Releases.</p></details>
-        <details><summary>Which AI works with it?</summary><p>Claude Code is set up in one click from wridge’s settings. Any client that speaks MCP over HTTP can connect to <code>http://127.0.0.1:3156/mcp</code>.</p></details>
+        <details><summary>Which AI works with it?</summary><p>Claude Code is set up in one click from wridge’s settings. Any client that speaks MCP over HTTP can connect to <code>http://127.0.0.1:3156/mcp</code>. With npm, <code>wridge setup</code> adds it to Claude Code, Cursor, VS Code, Codex and seven more, and shows what to paste for any other MCP app.</p></details>
+        <details><summary>Does it work on a Mac or Linux?</summary><p>Yes, from npm: <code>npm install -g @warayut/wridge</code>, then <code>wridge setup</code>. You get the Figma tools and the 18 skills; the Brain, code graph, tasks and reports are in the Windows app. The Figma plugin needs the Figma desktop app.</p></details>
         <details><summary>Do I need a paid Figma plan?</summary><p>No. The plugin runs as a development plugin in the Figma desktop app, which works on the free plan.</p></details>
         <details><summary>Can I change the code?</summary><p>You can read it on GitHub and use wridge for free, but the license doesn’t allow changing or redistributing it. Found a bug or have an idea? <a href="https://github.com/Warayutkub/wridge/issues">Open an issue</a>.</p></details>
       </div>
@@ -222,6 +304,7 @@
     <h2 class="big">Ready when you are.</h2>
     <a class="btn btn-dark" data-download href="https://github.com/Warayutkub/wridge/releases/latest">Download <span data-version>1.5.0</span><small class="mono">Windows · <span data-size>22 MB</span></small></a>
     <p class="fine mono">Windows 10 / 11 · 64-bit · free to use</p>
+    <a class="npm-line mono" href="#npm"><span>Smaller edition ·</span> npm install -g @warayut/wridge</a>
   </section>
 </main>
 
@@ -232,6 +315,6 @@
   </div>
 </footer>
 
-<script src="main.js?v=6" defer></script>
+<script src="main.js?v=9" defer></script>
 </body>
 </html>
