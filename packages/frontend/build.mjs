@@ -88,7 +88,8 @@ const pluginVersion = /PLUGIN_VERSION = '([^']+)'/.exec(readFileSync(join(PLUGIN
 if (pluginVersion !== version) warnings.push(`figma-plugin/code.ts says ${pluginVersion}, the app ${version}`);
 
 // ---- bin, package.json, README, LICENSE ----
-copy(join(HERE, "bin.mjs"), "bin.mjs");
+// LF: a "#!/usr/bin/env node\r" shebang fails on macOS and Linux (a Windows checkout may have CRLF)
+write("bin.mjs", readFileSync(join(HERE, "bin.mjs"), "utf8").replace(/\r\n/g, "\n"));
 copy(join(HERE, "README.md"), "README.md");
 copy(join(REPO, "LICENSE"), "LICENSE");
 const dependencies = Object.fromEntries([...packages].sort().map((p) => {
