@@ -172,6 +172,7 @@ export function createFrontend({ root, version, profile = "core", session = `fro
       startedAt: state.startedAt,
       paused: state.paused,
       pluginConnected: bridge.pluginConnected(),
+      pairing: bridge.pairingInfo(),
       ports: { plugin: WS_PORT, http: HTTP_PORT },
       toolCount: bridge.TOOLS.length,
       sessions: activeSessions(),

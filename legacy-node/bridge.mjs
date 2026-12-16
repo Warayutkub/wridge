@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
 import { createFileGuard } from "./guards.mjs";
+import { createPairing } from "./pairing.mjs";
 import { editionText, loadSkills, skillIndex } from "./skills.mjs";
 import { defineTools } from "./tools.mjs";
 
@@ -29,8 +30,9 @@ export function newDay() {
  * @param {object} [o.appTools]           tools-app.mjs: the app-only tools
  * @param {(...args) => void} [o.log]
  * @param {() => void} [o.onShowApp]      the plugin's "Open wridge" button
+ * @param {object} [o.pairing]            pairing.mjs createPairing(): which plugin windows may get commands
  */
-export function createBridge({ httpPort, version, guidePath, skillsDir, edition = "app", skillNames = null, appTools, log = () => {}, onShowApp = () => {} }) {
+export function createBridge({ httpPort, version, guidePath, skillsDir, edition = "app", skillNames = null, appTools, log = () => {}, onShowApp = () => {}, pairing = createPairing() }) {
   const state = { startedAt: Date.now(), paused: false, history: [], fileName: null, today: newDay() };
 
   function record(entry) {
@@ -72,7 +74,8 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
   // A window that connects (or reconnects after Figma throttled it in the background) never takes over an
   // open active one: only use_file switches, so the file in use never changes behind the AI's back.
 
-  const plugins = new Map(); // socket → { fileName, editorType, at }
+  const plugins = new Map(); // socket → { fileName, editorType, at }: paired windows, the only ones given commands
+  const waiting = new Map(); // socket → { hello, at }: windows not paired yet (pairing.mjs)
   let plugin = null; // the active socket
   const pending = new Map(); // command id → { resolve, reject, timer, socket }
 
@@ -100,10 +103,39 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
     return [...plugins].filter(([s]) => isOpen(s)).map(([s, info]) => ({ fileName: info.fileName, editorType: info.editorType ?? "figma", active: s === plugin }));
   }
 
-  wss.on("connection", (socket) => {
-    plugins.set(socket, { fileName: null, editorType: null, at: Date.now() });
+  // A paired window joins the open files: active if none is, as before pairing existed.
+  function admit(socket, hello, at) {
+    waiting.delete(socket);
+    plugins.set(socket, { fileName: hello.fileName ?? null, editorType: hello.editorType ?? "figma", at });
     if (isOpen(plugin)) notifyPlugin();
     else setActive(socket);
+    log(`  ${hello.editorType === "figjam" ? "FigJam" : "Figma"} file: ${hello.fileName}`);
+  }
+
+  // Until it is paired a window may only say hello (with its token) and try a code.
+  function onUnpaired(socket, msg) {
+    const w = waiting.get(socket);
+    if (msg.type === "hello") {
+      w.hello = msg;
+      if (pairing.isPaired(msg.token)) return admit(socket, msg, w.at);
+      const c = pairing.code();
+      log(c ? `  Figma plugin needs pairing — code ${c.code} (also on http://localhost:${httpPort})` : `  Figma plugin needs pairing — locked for ${pairing.lockedFor()} s after wrong codes`);
+      return socket.send(JSON.stringify(c ? { type: "pair" } : { type: "pair", error: "locked", seconds: pairing.lockedFor() }));
+    }
+    if (msg.type === "pair" && w.hello) {
+      const r = pairing.tryCode(msg.code);
+      if (!r.token) {
+        log(`  Figma plugin pairing: ${r.error === "locked" ? `wrong code, locked for ${r.seconds} s` : "wrong code"}`);
+        return socket.send(JSON.stringify({ type: "pair", ...r }));
+      }
+      log("  Figma plugin paired with this computer");
+      socket.send(JSON.stringify({ type: "paired", token: r.token }));
+      admit(socket, w.hello, w.at);
+    }
+  }
+
+  wss.on("connection", (socket) => {
+    waiting.set(socket, { hello: null, at: Date.now() });
     log("Figma plugin connected");
 
     socket.on("message", (raw) => {
@@ -113,6 +145,7 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
       } catch {
         return;
       }
+      if (waiting.has(socket)) return onUnpaired(socket, msg);
       if (msg.type === "hello") {
         // Sent by the plugin window on connect: which file, and whether it is Figma or FigJam.
         plugins.set(socket, { ...plugins.get(socket), fileName: msg.fileName ?? null, editorType: msg.editorType ?? "figma" });
@@ -130,6 +163,8 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
     });
 
     socket.on("close", () => {
+      const unpaired = waiting.get(socket);
+      if (waiting.delete(socket)) return log(`Figma plugin disconnected${unpaired.hello?.fileName ? ` (${unpaired.hello.fileName})` : ""}`);
       const info = plugins.get(socket);
       plugins.delete(socket);
       epoch++;
@@ -158,6 +193,14 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
 
   const pluginConnected = () => isOpen(plugin);
 
+  // Windows waiting to pair (that said hello) and the code to type, for the dashboard and the AI; null if none.
+  function pairingInfo() {
+    const n = [...waiting].filter(([s, w]) => w.hello && isOpen(s)).length;
+    if (!n) return null;
+    const c = pairing.code();
+    return c ? { code: c.code, expiresAt: c.expiresAt, waiting: n } : { code: null, lockedFor: pairing.lockedFor(), waiting: n };
+  }
+
   // Status for every plugin window (paused, dashboard link, and whether the AI is using that file).
   function notifyPlugin() {
     for (const socket of plugins.keys()) {
@@ -178,9 +221,12 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
 
   function send(command, params = {}, timeoutMs = COMMAND_TIMEOUT_MS) {
     if (!pluginConnected()) {
-      return Promise.reject(
-        new Error("Figma plugin is not connected — open Figma and run Plugins → Development → wridge"),
-      );
+      const p = pairingInfo();
+      return Promise.reject(new Error(
+        !p ? "Figma plugin is not connected — open Figma and run Plugins → Development → wridge"
+          : p.code ? `The wridge plugin in Figma is waiting to pair with this computer (once). Ask the user to type ${p.code} in the plugin window — the code is also on http://localhost:${httpPort}. A plugin window with no code box is out of date: update wridge, then reopen the plugin.`
+          : `Pairing the wridge plugin is locked for ${p.lockedFor} s after wrong codes. Then reopen the plugin in Figma and type the new code.`,
+      ));
     }
     const id = randomUUID();
     return new Promise((resolve, reject) => {
@@ -200,7 +246,7 @@ export function createBridge({ httpPort, version, guidePath, skillsDir, edition 
   /** Closes every plugin window's socket and both servers' sockets (not the HTTP server: its owner does). */
   function closePlugins(reason) {
     rejectAllPending(reason);
-    for (const socket of plugins.keys()) socket.close();
+    for (const socket of [...plugins.keys(), ...waiting.keys()]) socket.close();
     wss.close();
     wsHttp.close();
   }
@@ -427,7 +473,7 @@ ${others} more skills (${area === "design" ? "code" : "design"} work) — their 
 
   return {
     state, plugins, wss, wsHttp, version, edition,
-    readGuide, skills, refreshFileName, openFiles, useFile, send, pluginConnected, notifyPlugin, rejectAllPending, closePlugins,
+    readGuide, skills, refreshFileName, openFiles, useFile, send, pluginConnected, pairingInfo, notifyPlugin, rejectAllPending, closePlugins,
     TOOLS, TOOL_MAP, META_TOOLS, findTool, toolSchema, profileTools, instructions, runTool, createMcpServer,
   };
 }

@@ -1,6 +1,6 @@
 <style>
   /* The wridge plugin window — Figma section "wridge Plugin · Prototype" (Editorial Pro, light).
-     States: connecting, not running, ready, working, last command, failed, paused, standing by (another file). */
+     States: connecting, not running, pairing, ready, working, last command, failed, paused, standing by (another file). */
   :root {
     --bg: #FFFFFF; --surface: #FBFAF8; --sunken: #EBE8E2; --line: #E2DED6; --line-strong: #CFCAC0;
     --ink: #111111; --text-2: #3A3833; --muted: #77736B; --faint: #A8A49B;
@@ -55,6 +55,18 @@
   .hint { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--muted); }
   .hint svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
   .actions { display: flex; gap: 8px; }
+  /* pairing: a 6-digit code, once per computer */
+  .pair { display: flex; flex-direction: column; gap: 8px; }
+  .pair-row { display: flex; gap: 8px; }
+  .pair input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink);
+    font: 500 16px var(--mono); letter-spacing: .3em; text-align: center; }
+  .pair input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .pair input[aria-invalid="true"] { border-color: var(--danger); }
+  .pair .msg { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .pair .msg.bad { color: var(--danger); }
+  .primary { background: var(--ink); color: var(--bg); }
+  .primary:hover { opacity: .88; }
+  .primary:disabled { opacity: .45; cursor: default; }
   button { font: inherit; font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; background: none; color: var(--ink);
     transition: background .15s, border-color .15s, opacity .15s; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -79,7 +91,14 @@
     <p class="label" id="label">Looking</p>
     <div class="line"><svg class="spin" id="spin" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="#E2DED6" stroke-width="1.6"/><path d="M6 1.4a4.6 4.6 0 0 1 4.6 4.6" fill="none" stroke="#2F6BFF" stroke-width="1.6" stroke-linecap="round"/></svg><span class="dot" id="dot" hidden></span><span class="what" id="what">Looking for wridge on localhost:3155</span><span class="when" id="when"></span></div>
   </div>
-  <div class="hint" id="hint" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v7.5M14.6 5.4a6.6 6.6 0 1 1-9.2 0" stroke="#77736B" stroke-width="1.4" stroke-linecap="round"/></svg><span>Open the wridge app (the cat in the tray) and press Start server. This window connects by itself.</span></div>
+  <div class="hint" id="hint" hidden><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v7.5M14.6 5.4a6.6 6.6 0 1 1-9.2 0" stroke="#77736B" stroke-width="1.4" stroke-linecap="round"/></svg><span>Open the wridge app and press Start server — or, with wridge-frontend, open your AI app. This window connects by itself.</span></div>
+  <form class="pair" id="pair" hidden autocomplete="off">
+    <p class="msg" id="pair-msg">Type the 6-digit code your AI gives you. It is also on the wridge dashboard (localhost:3156).</p>
+    <div class="pair-row">
+      <input id="code" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="Pairing code" aria-describedby="pair-msg">
+      <button class="primary" id="pair-btn" type="submit" disabled>Pair</button>
+    </div>
+  </form>
   <div class="actions">
     <button class="secondary" id="primary" disabled>Try again</button>
     <button class="ghost" id="close">Close</button>
@@ -91,6 +110,7 @@
   const $ = (id) => document.getElementById(id);
   let socket = null, retryMs = 1000, retryTimer = null, failures = 0;
   let connected = false, paused = false;
+  let pairing = null; // null, or { error: null | 'wrong' | 'locked', seconds } while the server waits for the code
   let hello = null; // { fileName, editorType, fileKey, version } from code.ts, sent to the server on every connect
   let active = true, files = 1; // with several windows open, the server uses one at a time
   let last = null; // { text, kind: 'ok' | 'fail', at }
@@ -110,6 +130,7 @@
         ? ['busy', 'Connecting…', 'busy', 'Looking', 'Looking for wridge on localhost:3155', false, '']
         : ['off', 'Not running', 'wait', 'Not connected', 'wridge isn’t answering on localhost:3155', false, ''];
     }
+    if (pairing) return ['wait', 'Pair once', 'wait', 'Pair with this computer', 'wridge asks once which Figma it may work with', false, ''];
     if (paused) return ['wait', 'Paused', 'paused', 'Paused', 'Paused from wridge — AI commands wait until you resume', false, ''];
     if (files > 1 && !active) return ['wait', 'Standing by', 'wait', 'Standing by', 'Your AI is working in another file. It can switch here with use_file.', false, ''];
     if (running.size) return ['ok', 'Connected', 'busy', 'Working', [...running.values()].pop(), true, 'now'];
@@ -133,6 +154,16 @@
     const key = `${ak}|${label}|${text}`;
     if (key !== shownKey) { shownKey = key; $('act').classList.remove('fresh'); void $('act').offsetWidth; $('act').classList.add('fresh'); }
     $('hint').hidden = connected || failures < 2;
+    $('pair').hidden = !pairing;
+    if (pairing) {
+      const msg = $('pair-msg');
+      msg.classList.toggle('bad', Boolean(pairing.error));
+      msg.textContent = pairing.error === 'wrong' ? 'That code is not right. Check it with your AI (or localhost:3156) and type it again.'
+        : pairing.error === 'locked' ? `Too many wrong codes. Wait ${pairing.seconds ?? 60} s, then ask your AI for the new code.`
+        : 'Type the 6-digit code your AI gives you. It is also on the wridge dashboard (localhost:3156).';
+      $('code').setAttribute('aria-invalid', pairing.error === 'wrong' ? 'true' : 'false');
+      $('pair-btn').disabled = $('code').value.replace(/\D/g, '').length !== 6;
+    }
     const btn = $('primary');
     if (!btn.dataset.flash) btn.textContent = connected ? 'Open wridge' : 'Try again';
     btn.disabled = !connected && failures < 2;
@@ -152,6 +183,7 @@
     socket.onclose = () => {
       connected = false;
       paused = false;
+      pairing = null;
       failures++;
       running.clear();
       render();
@@ -160,7 +192,23 @@
     };
     socket.onmessage = (event) => {
       const msg = JSON.parse(event.data);
+      // pairing: the server wants the code before it sends commands here (a web page could open this port too)
+      if (msg.type === 'pair') {
+        const first = !pairing;
+        pairing = { error: msg.error ?? null, seconds: msg.seconds };
+        render();
+        if (first) $('code').focus();
+        return;
+      }
+      if (msg.type === 'paired') {
+        pairing = null;
+        $('code').value = '';
+        if (hello) hello.token = msg.token;
+        toPlugin({ type: 'save-token', token: msg.token });
+        return render();
+      }
       if (msg.type === 'status') {
+        pairing = null;
         paused = Boolean(msg.paused);
         if ('active' in msg) { active = msg.active !== false; files = msg.files ?? 1; }
         return render();
@@ -175,8 +223,16 @@
   window.onmessage = (event) => {
     const reply = event.data.pluginMessage;
     if (!reply) return;
+    // the saved token, read again while this window waits to pair (another window may have paired by now)
+    if (reply.type === 'token') {
+      if (reply.token && pairing && hello && reply.token !== hello.token && socket && socket.readyState === WebSocket.OPEN) {
+        hello.token = reply.token;
+        socket.send(JSON.stringify({ type: 'hello', ...hello }));
+      }
+      return;
+    }
     if (reply.type === 'hello') {
-      hello = { fileName: reply.fileName, editorType: reply.editorType ?? 'figma', fileKey: reply.fileKey ?? null, version: reply.version ?? null };
+      hello = { fileName: reply.fileName, editorType: reply.editorType ?? 'figma', fileKey: reply.fileKey ?? null, version: reply.version ?? null, token: reply.token ?? null };
       $('file').textContent = `${reply.fileName}${hello.editorType === 'figjam' ? ' · FigJam' : ''}`;
       $('file').title = reply.fileName;
       $('file').classList.remove('none');
@@ -210,6 +266,15 @@
     }
   };
   $('close').onclick = () => toPlugin({ type: 'close' });
+  $('code').oninput = () => { $('pair-btn').disabled = $('code').value.replace(/\D/g, '').length !== 6; };
+  $('pair').onsubmit = (e) => {
+    e.preventDefault();
+    const code = $('code').value.replace(/\D/g, '');
+    if (code.length !== 6 || !socket || socket.readyState !== WebSocket.OPEN) return;
+    $('pair-btn').disabled = true;
+    socket.send(JSON.stringify({ type: 'pair', code }));
+  };
+  setInterval(() => { if (pairing) toPlugin({ type: 'read-token' }); }, 3000);
   setInterval(() => { if (connected && last && !running.size && !paused) $('when').textContent = ago(last.at); }, 1000);
 
   render();

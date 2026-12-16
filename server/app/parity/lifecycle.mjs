@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { request } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import "./fake-plugin.mjs"; // the servers started here read a temp pairing file, never ~/.wridge
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..", "..");

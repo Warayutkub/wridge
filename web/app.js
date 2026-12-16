@@ -468,7 +468,7 @@
   let lastSig = '';
   function renderOverview(force = false) {
     const k = kind();
-    const sig = JSON.stringify([k, S?.pid, Math.floor(Date.now() / 60000), http?.pluginConnected, http?.fileName, figFiles().length, shown()?.fileName, http?.history?.slice(0, 5).map((h) => h.time), brain, project, k === 'stopped' || k === 'error' ? logs.slice(-12) : 0, prefs.autoStartServer]);
+    const sig = JSON.stringify([k, S?.pid, Math.floor(Date.now() / 60000), http?.pluginConnected, http?.pairing?.code ?? http?.pairing?.lockedFor, http?.fileName, figFiles().length, shown()?.fileName, http?.history?.slice(0, 5).map((h) => h.time), brain, project, k === 'stopped' || k === 'error' ? logs.slice(-12) : 0, prefs.autoStartServer]);
     if (!force && sig === lastSig) return;
     lastSig = sig;
     const v = views.overview;
@@ -495,6 +495,13 @@
       </div>`;
     if (k === 'error' && (err || S?.startError)) {
       html += `<div class="banner"><div><b>${err ? `Port ${esc(err.port)} is in use` : 'Node.js is missing'}</b><p>${err ? 'Another program holds it — often an older wridge or wara-bridge still running. Stop it, then try again.' : 'Install Node.js (version 20 or newer), then try again.'}</p></div></div>`;
+    }
+    // a plugin window waits to pair with this computer (once): the code to type there
+    const pair = k === 'waiting' && http?.pairing;
+    if (pair) {
+      html += pair.code
+        ? `<div class="banner pair"><div class="grow"><b>Pair the Figma plugin</b><p>Type this code in the wridge plugin window in Figma. Once per computer — it keeps working after that.</p></div><span class="pair-code" aria-label="Pairing code ${esc(pair.code.split('').join(' '))}">${esc(pair.code.slice(0, 3))} ${esc(pair.code.slice(3))}</span></div>`
+        : `<div class="banner"><div><b>Pairing is locked for ${esc(pair.lockedFor)} s</b><p>Too many wrong codes. Then reopen the plugin in Figma and type the new code shown here.</p></div></div>`;
     }
     // connections
     const up = serverUp();

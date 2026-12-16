@@ -117,6 +117,7 @@ a { color: inherit; }
 .banner.warn { background: var(--warning-soft); border-color: var(--warning-line); color: var(--warning-text); }
 .banner.bad { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger-text); }
 .banner.info { background: var(--primary-soft); border-color: var(--blue-200); color: var(--blue-900); }
+.banner .pair-code { font: 600 24px/1 var(--mono); letter-spacing: .12em; white-space: nowrap; }
 
 /* spinner & skeleton */
 .spinner { display: inline-block; width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2.5px solid var(--blue-100);

@@ -1,12 +1,34 @@
 // A fake Figma plugin window: connects to a server's plugin WebSocket like figma-plugin/ui.html does
 // (hello on connect, { id, result } / { id, error } replies) and answers commands from canned data.
 // Never point it at the user's servers: ports 3155 and 3055 are refused.
+import { createHash } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const require = createRequire(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "legacy-node", "package.json"));
 const WebSocket = require("ws");
+
+// Plugin windows must be paired (legacy-node/pairing.mjs, server/app/src/pairing.rs). The fake one sends this
+// token; servers under test get WRIDGE_PAIRING_FILE = a temp file holding its hash (testPairingFile()), so
+// they never read or write the person's own ~/.wridge/plugin-pairing.json.
+export const TEST_TOKEN = "wridge-test-token-0123456789abcdef";
+let pairingFile = null;
+/** A temp pairing file that knows TEST_TOKEN, also set as WRIDGE_PAIRING_FILE for servers started after this. */
+export function testPairingFile() {
+  if (!pairingFile) {
+    pairingFile = join(mkdtempSync(join(tmpdir(), "wridge-pairing-")), "plugin-pairing.json");
+    const sha256 = createHash("sha256").update(TEST_TOKEN).digest("hex");
+    writeFileSync(pairingFile, `${JSON.stringify({ tokens: [{ sha256, created: 0 }] }, null, 2)}\n`);
+  }
+  process.env.WRIDGE_PAIRING_FILE = pairingFile;
+  return pairingFile;
+}
+
+// importing this file is enough: servers a test starts afterwards get the test pairing
+testPairingFile();
 
 // 1×1 transparent PNG
 export const PNG_1PX = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -65,17 +87,19 @@ export function fakeAnswers(fileName) {
 }
 
 /** Connects; resolves once the server has sent its first status message. */
-export function startFakePlugin(port, { fileName = "utils", editorType = "figma", answer = fakeAnswers(fileName) } = {}) {
+export function startFakePlugin(port, { fileName = "utils", editorType = "figma", answer = fakeAnswers(fileName), token = TEST_TOKEN } = {}) {
   if (port === 3155 || port === 3055) throw new Error("never connect a fake plugin to the user's servers");
   const received = [];
   const statuses = [];
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${port}`);
     ws.on("error", reject);
-    ws.on("open", () => ws.send(JSON.stringify({ type: "hello", fileName, editorType })));
+    ws.on("open", () => ws.send(JSON.stringify({ type: "hello", fileName, editorType, token })));
     let ready = false;
     ws.on("message", async (raw) => {
       const msg = JSON.parse(raw.toString());
+      // not paired: the server was started without this file's test pairing (testPairingFile)
+      if (msg.type === "pair" && !ready) return reject(new Error(`the server at ${port} asks to pair: start it with WRIDGE_PAIRING_FILE = testPairingFile()`));
       if (msg.type === "status") {
         statuses.push(msg);
         if (!ready) {

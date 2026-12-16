@@ -14,6 +14,7 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import "./fake-plugin.mjs"; // the servers started here read a temp pairing file, never ~/.wridge
 import { makePrivateNode } from "./private-node.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -243,7 +243,20 @@
     if (!isRestarting && $('restart-btn')) setLoading($('restart-btn'), false);
 
     const banners = [];
-    if (!s.pluginConnected) banners.push(banner('warn', 'warn', 'ยังไม่ได้เชื่อมต่อกับ Figma', 'เปิด Figma → Plugins → Development → wridge แล้วหน้านี้จะอัปเดตเอง'));
+    // a plugin window waits to pair with this computer (once): the code to type there
+    if (s.pairing) {
+      const el = banner('info', 'info', s.pairing.code ? 'ปลั๊กอินใน Figma รอจับคู่กับเครื่องนี้ (ครั้งเดียว)' : 'การจับคู่ถูกล็อกชั่วคราว',
+        s.pairing.code ? 'พิมพ์รหัสนี้ในหน้าต่างปลั๊กอิน wridge ใน Figma' : `ใส่รหัสผิดหลายครั้ง รออีก ${s.pairing.lockedFor} วินาที แล้วเปิดปลั๊กอินใหม่`);
+      if (s.pairing.code) {
+        const code = document.createElement('b');
+        code.className = 'pair-code';
+        code.setAttribute('aria-label', `รหัสจับคู่ ${s.pairing.code.split('').join(' ')}`);
+        code.textContent = `${s.pairing.code.slice(0, 3)} ${s.pairing.code.slice(3)}`;
+        el.querySelector('.banner-text').after(code);
+      }
+      banners.push(el);
+    }
+    if (!s.pluginConnected && !s.pairing) banners.push(banner('warn', 'warn', 'ยังไม่ได้เชื่อมต่อกับ Figma', 'เปิด Figma → Plugins → Development → wridge แล้วหน้านี้จะอัปเดตเอง'));
     if (s.paused) banners.push(banner('info', 'info', 'หยุดรับคำสั่งชั่วคราว', 'คำสั่งจาก AI จะถูกปฏิเสธจนกว่าจะกดรับคำสั่งต่อ', 'รับคำสั่งต่อ', togglePause));
     $('banners').replaceChildren(...banners);
 

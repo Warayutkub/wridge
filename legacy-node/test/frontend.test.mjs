@@ -7,12 +7,13 @@ import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { startFakePlugin } from "../../server/app/parity/fake-plugin.mjs";
+import { startFakePlugin, testPairingFile } from "../../server/app/parity/fake-plugin.mjs";
 import { FRONTEND_SKILLS } from "../editions.mjs";
 
 const BIN = fileURLToPath(new URL("../../packages/frontend/bin.mjs", import.meta.url));
 const WS = 4755;
 const HTTP = 4756;
+const PAIRING = testPairingFile(); // the servers below know the fake plugin's token
 const open = [];
 after(async () => {
   for (const c of open) await c.close().catch(() => {});
@@ -22,7 +23,7 @@ async function startAI(name) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [BIN],
-    env: { ...process.env, WARA_PORT: String(WS), WARA_HTTP_PORT: String(HTTP) },
+    env: { ...process.env, WARA_PORT: String(WS), WARA_HTTP_PORT: String(HTTP), WRIDGE_PAIRING_FILE: PAIRING },
     stderr: "pipe",
   });
   const client = new Client({ name, version: "1.0.0" });

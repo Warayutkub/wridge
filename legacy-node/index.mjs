@@ -107,7 +107,7 @@ const bridge = createBridge({
   log,
   onShowApp: () => console.log("[wridge:show-window]"), // the plugin's "Open wridge": the app shows its window
 });
-const { state, plugins, wss, wsHttp, readGuide, refreshFileName, openFiles, send, pluginConnected, notifyPlugin, rejectAllPending, TOOLS, TOOL_MAP, findTool, profileTools, runTool, createMcpServer } = bridge;
+const { state, plugins, wss, wsHttp, readGuide, refreshFileName, openFiles, send, pluginConnected, pairingInfo, notifyPlugin, rejectAllPending, TOOLS, TOOL_MAP, findTool, profileTools, runTool, createMcpServer } = bridge;
 
 // ---- HTTP: dashboard, CLI API, MCP ----
 
@@ -648,6 +648,7 @@ const http = createServer(async (req, res) => {
           startedAt: state.startedAt,
           paused: state.paused,
           pluginConnected: pluginConnected(),
+          pairing: pairingInfo(),
           ports: { plugin: WS_PORT, http: HTTP_PORT },
           toolCount: TOOLS.length,
           history: state.history,

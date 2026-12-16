@@ -2,11 +2,25 @@
 figma.showUI(__html__, { width: 300, height: 236, themeColors: false });
 // The version goes up with wridge; fileKey (private plugin API) lets the wridge window remember a file across renames.
 const PLUGIN_VERSION = '1.10.3';
-figma.ui.postMessage({ type: 'hello', fileName: figma.root.name, editorType: figma.editorType, fileKey: figma.fileKey ?? null, version: PLUGIN_VERSION });
+// The token from pairing with this computer (wridge asks for a 6-digit code once). clientStorage is this
+// plugin's own, kept across files and restarts, and no web page can read it.
+const TOKEN_KEY = 'wridge-pairing-token';
+const readToken = async () => {
+  const t: unknown = await figma.clientStorage.getAsync(TOKEN_KEY);
+  return typeof t === 'string' ? t : null;
+};
+readToken().then((token) =>
+  figma.ui.postMessage({ type: 'hello', fileName: figma.root.name, editorType: figma.editorType, fileKey: figma.fileKey ?? null, version: PLUGIN_VERSION, token }),
+);
 
 type Command = { id: string; command: string; params: Record<string, unknown> };
 // Messages from the plugin window itself (not commands relayed from the server).
-type UiMessage = { type: 'open'; url: string } | { type: 'close' } | { type: 'resize'; height: number };
+type UiMessage =
+  | { type: 'open'; url: string }
+  | { type: 'close' }
+  | { type: 'resize'; height: number }
+  | { type: 'save-token'; token: string }
+  | { type: 'read-token' };
 type P = Record<string, unknown>;
 type AutoLayoutNode = Extract<SceneNode, { layoutMode: string }>;
 
@@ -3263,6 +3277,9 @@ figma.ui.onmessage = async (msg: Command | UiMessage) => {
     if (msg.type === 'open' && /^http:\/\/localhost:\d+\/?$/.test(msg.url)) figma.openExternal(msg.url);
     if (msg.type === 'close') figma.closePlugin();
     if (msg.type === 'resize') figma.ui.resize(300, Math.max(160, Math.min(420, Math.round(msg.height))));
+    if (msg.type === 'save-token' && typeof msg.token === 'string') await figma.clientStorage.setAsync(TOKEN_KEY, msg.token);
+    // another window of this plugin may have paired meanwhile: the window asks again while it waits
+    if (msg.type === 'read-token') figma.ui.postMessage({ type: 'token', token: await readToken() });
     return;
   }
   const handler = handlers[msg.command];
