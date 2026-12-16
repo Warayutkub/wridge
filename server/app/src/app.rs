@@ -18,7 +18,7 @@ use crate::zod::{self, *};
 
 pub type Ctx = Arc<App>;
 
-pub const VERSION: &str = "1.11.0";
+pub const VERSION: &str = "1.12.0";
 
 pub struct Today {
     pub day: String,

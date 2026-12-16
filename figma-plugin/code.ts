@@ -1,7 +1,7 @@
 // Light-only window matching the "Plugin/Window" frame in the wara-bridge Figma file.
 figma.showUI(__html__, { width: 300, height: 236, themeColors: false });
 // The version goes up with wridge; fileKey (private plugin API) lets the wridge window remember a file across renames.
-const PLUGIN_VERSION = '1.11.0';
+const PLUGIN_VERSION = '1.12.0';
 // The token from pairing with this computer (wridge asks for a 6-digit code once). clientStorage is this
 // plugin's own, kept across files and restarts, and no web page can read it.
 const TOKEN_KEY = 'wridge-pairing-token';
