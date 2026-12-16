@@ -35,3 +35,6 @@ Decision: Ship a second edition, npm package `wridge-frontend` (`npx -y wridge-f
 
 ## D-9 · 2026-12-16 · The npm package is named `@warayut/wridge`
 Decision: Publish the npm edition (D-8) as `@warayut/wridge` (`npx -y @warayut/wridge`), not `wridge-frontend`. The plain name `wridge` was free, but npm refused it at publish as too close to the package `write`; scoped names skip that check. The command it installs is still `wridge`. The edition is still called "frontend" inside the code (`edition: "frontend"`, `packages/frontend`). Supersedes the package name in D-8.
+
+## D-10 · 2026-12-16 · npm wridge installs for a computer or for a project
+Decision: Two ways besides plain npx: `npm install -g @warayut/wridge` + `wridge setup` (a local page with buttons that add wridge to Claude Code, Cursor, VS Code or Claude Desktop for this computer), and `npx @warayut/wridge init` in a project (devDependency + project config files that call `node` directly, so one file works on Windows and macOS, shared through git). Skills stay in the package. The Figma plugin has one place per computer (`~/.wridge/figma-plugin`), refreshed on start when newer. Plan: docs/plans/wridge-npm-install.md.
