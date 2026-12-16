@@ -2,7 +2,7 @@
 // the repo), the first becomes the hub, the second sends its calls there; when the first closes, the second
 // takes over. Spare ports (never the user's 3155/3156) and a fake plugin window.
 import assert from "node:assert/strict";
-import { request } from "node:http";
+import { createServer, request } from "node:http";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -19,11 +19,11 @@ after(async () => {
   for (const c of open) await c.close().catch(() => {});
 });
 
-async function startAI(name) {
+async function startAI(name, { ws = WS, http = HTTP } = {}) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [BIN],
-    env: { ...process.env, WARA_PORT: String(WS), WARA_HTTP_PORT: String(HTTP), WRIDGE_PAIRING_FILE: PAIRING },
+    env: { ...process.env, WARA_PORT: String(ws), WARA_HTTP_PORT: String(http), WRIDGE_PAIRING_FILE: PAIRING },
     stderr: "pipe",
   });
   const client = new Client({ name, version: "1.0.0" });
@@ -99,14 +99,45 @@ test("wridge-frontend: hub, forwarding, takeover, and only the frontend's tools,
   assert.equal(s.pluginConnected, true);
   assert.ok(s.history.some((h) => h.tool === "get_document_info" && h.ok));
 
-  // the hub's app closes: the next call makes the second one the hub
+  // the hub's app closes: the second one becomes the hub by itself (no tool call needed), so the plugin
+  // and the dashboard come back at once
   const closed = new Promise((r) => plugin.ws.once("close", r));
   await a.client.close();
   await closed;
+  const until = Date.now() + 8000;
+  s = null;
+  while (Date.now() < until && s?.pid !== b.pid) {
+    await new Promise((r) => setTimeout(r, 250));
+    s = await get("/api/status").then((r) => r.body, () => null);
+  }
+  assert.equal(s?.pid, b.pid, "the second AI app took over without a tool call");
   assert.match(text(await call(b, "get_document_info")), /not connected/);
-  s = (await get("/api/status")).body;
-  assert.equal(s.pid, b.pid);
   const again = await startFakePlugin(WS, { fileName: "Shop v2" });
   assert.equal(JSON.parse(text(await call(b, "get_document_info"))).fileName, "Shop v2");
   await again.close();
+});
+
+test("wridge-frontend never takes the wridge app's ports by itself", async () => {
+  // a stand-in for the wridge app (its status has no edition) on other spare ports, which then stops
+  const [ws, http] = [4765, 4766];
+  let asked = 0;
+  const app = createServer((req, res) => {
+    asked++;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ version: "1.11.0", ports: { plugin: ws, http } }));
+  });
+  await new Promise((r) => app.listen(http, "127.0.0.1", r));
+  const c = await startAI("ai-c", { ws, http });
+  const until = Date.now() + 5000;
+  while (!asked && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(asked, "it found the app");
+  await new Promise((r) => { app.close(r); app.closeAllConnections(); });
+  await new Promise((r) => setTimeout(r, 4500)); // two of the follower's watch rounds
+  const free = await new Promise((resolve) => {
+    const req = request({ host: "127.0.0.1", port: http, path: "/api/status" }, (res) => { res.resume(); resolve(false); });
+    req.on("error", (e) => resolve(e.code === "ECONNREFUSED"));
+    req.end();
+  });
+  assert.ok(free, "the app's ports stay free for the app to restart");
+  await c.client.close();
 });

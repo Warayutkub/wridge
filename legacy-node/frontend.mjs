@@ -249,6 +249,26 @@ export function createFrontend({ root, version, profile = "core", session = `fro
   let mode = "none"; // "hub": this process holds the ports; "forward": another wridge does
   let connecting = null;
 
+  // A follower of another AI app's wridge-frontend takes the ports as soon as that app closes, so the plugin
+  // and the dashboard come back without waiting for this AI's next tool call. Only a refused connection
+  // counts (a busy hub just answers late), and it never takes the ports of the wridge app, which the
+  // person may be restarting: then the next tool call takes over, as before.
+  let watch = null;
+  function watchHub(edition) {
+    clearInterval(watch);
+    watch = null;
+    if (edition !== "frontend") return;
+    watch = setInterval(async () => {
+      if (mode !== "forward" || connecting) return;
+      try {
+        await hubRequest("GET", "/api/status", { timeoutMs: 1500 });
+      } catch (err) {
+        if (err.code === "ECONNREFUSED" && mode === "forward" && !connecting) await connect();
+      }
+    }, 2000);
+    watch.unref();
+  }
+
   async function tryHub() {
     try {
       await listenOnce(bridge.wsHttp, WS_PORT);
@@ -272,9 +292,13 @@ export function createFrontend({ root, version, profile = "core", session = `fro
         const other = await probe();
         if (other) {
           if (mode !== "forward") log(`using the wridge ${other.edition === "frontend" ? "hub" : "app"} at ${DASHBOARD} (v${other.version})`);
+          watchHub(other.edition);
           return (mode = "forward");
         }
-        if (await tryHub()) return (mode = "hub");
+        if (await tryHub()) {
+          watchHub(null);
+          return (mode = "hub");
+        }
         // another process is binding the ports right now: wait for it to answer
         await new Promise((r) => setTimeout(r, 200));
       }
@@ -323,6 +347,7 @@ export function createFrontend({ root, version, profile = "core", session = `fro
   }
 
   function close() {
+    watchHub(null);
     if (mode === "hub") {
       bridge.closePlugins("wridge stopped");
       http.close();
