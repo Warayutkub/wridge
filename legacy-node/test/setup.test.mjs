@@ -1,0 +1,167 @@
+// `wridge setup` (the page's server and the config files it changes) and `wridge init` (a project).
+// Every file lives in temp folders: WRIDGE_SETUP_HOME stands in for the home folder, WRIDGE_HOME for ~/.wridge.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, test } from "node:test";
+import { promisify } from "node:util";
+
+const HOME = mkdtempSync(join(tmpdir(), "wridge-setup-home-"));
+const WHOME = mkdtempSync(join(tmpdir(), "wridge-home-"));
+process.env.WRIDGE_SETUP_HOME = HOME;
+process.env.WRIDGE_HOME = WHOME;
+const { aiApps, detectProjectApps, initProject, userCommand } = await import("../install.mjs");
+const { startSetup } = await import("../setup.mjs");
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const BIN = join(ROOT, "packages", "frontend", "bin.mjs");
+after(() => {
+  for (const d of [HOME, WHOME]) rmSync(d, { recursive: true, force: true });
+});
+
+const readJson = (f) => JSON.parse(readFileSync(f, "utf8"));
+function call(port, method, path, { body, secret, host = `127.0.0.1:${port}`, origin } = {}) {
+  return new Promise((resolve, reject) => {
+    const data = body ? Buffer.from(JSON.stringify(body)) : null;
+    const headers = { host };
+    if (secret) headers["x-wridge-setup"] = secret;
+    if (origin) headers.origin = origin;
+    if (data) Object.assign(headers, { "content-type": "application/json", "content-length": data.length });
+    const req = request({ host: "127.0.0.1", port, method, path, headers }, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        let parsed = text;
+        try { parsed = JSON.parse(text); } catch { /* a page */ }
+        resolve({ status: res.statusCode, body: parsed });
+      });
+    });
+    req.on("error", reject);
+    req.end(data);
+  });
+}
+
+test("how apps start wridge: installed = this node + bin by full path; npx or a project = npx", () => {
+  const installed = join(tmpdir(), "npm", "node_modules", "@warayut", "wridge", "bin.mjs");
+  assert.deepEqual(userCommand({ bin: installed, execPath: "/usr/bin/node", cwd: HOME }), { command: "/usr/bin/node", args: [installed] });
+  const npx = join(tmpdir(), "npm-cache", "_npx", "abc", "node_modules", "@warayut", "wridge", "bin.mjs");
+  assert.deepEqual(userCommand({ bin: npx, platform: "win32" }), { command: "cmd", args: ["/c", "npx", "-y", "@warayut/wridge"] });
+  assert.deepEqual(userCommand({ bin: npx, platform: "darwin", execPath: "/nowhere/node" }).args, ["-y", "@warayut/wridge"]);
+  const inProject = join(HOME, "shop", "node_modules", "@warayut", "wridge", "bin.mjs");
+  assert.deepEqual(userCommand({ bin: inProject, platform: "win32", cwd: join(HOME, "shop") }).command, "cmd");
+});
+
+test("the setup page: a secret, Host and Origin checks, and only the wridge entry changes", async () => {
+  // what's already on this computer: Claude Code with the wridge app and other servers, Cursor with a comment
+  writeFileSync(join(HOME, ".claude.json"), JSON.stringify({ numStartups: 7, projects: { a: 1 }, mcpServers: { other: { command: "x" }, wridge: { type: "http", url: "http://127.0.0.1:3156/mcp" } } }));
+  mkdirSync(join(HOME, ".cursor"));
+  writeFileSync(join(HOME, ".cursor", "mcp.json"), '{\n  // mine\n  "mcpServers": {}\n}\n');
+  const cursorBefore = readFileSync(join(HOME, ".cursor", "mcp.json"), "utf8");
+  let opened = null;
+  const s = await startSetup({ root: ROOT, version: "1.12.0", bin: BIN, onOpenFolder: (d) => (opened = d) });
+  after(() => s.close());
+  assert.match(s.url, /^http:\/\/127\.0\.0\.1:\d+\/\?t=[\w-]{20,}$/);
+  const { port, secret } = s;
+
+  // the page itself and its styles load without the secret; the API needs it
+  const page = await call(port, "GET", "/");
+  assert.equal(page.status, 200);
+  assert.match(page.body, /X-Wridge-Setup/);
+  assert.equal((await call(port, "GET", "/fonts/ibm-plex-mono-latin-400-normal.woff2")).status, 200);
+  assert.equal((await call(port, "GET", "/api/state")).status, 403);
+  assert.equal((await call(port, "GET", "/api/state", { secret: "x".repeat(secret.length) })).status, 403);
+  assert.equal((await call(port, "GET", "/api/state", { secret, host: `evil.example:${port}` })).status, 403, "DNS rebinding");
+  assert.equal((await call(port, "POST", "/api/app", { secret, origin: "https://evil.example", body: { id: "cursor", action: "add" } })).status, 403, "another web page");
+
+  let st = (await call(port, "GET", "/api/state", { secret })).body;
+  assert.equal(st.version, "1.12.0");
+  const by = (id) => st.apps.find((a) => a.id === id);
+  assert.equal(by("claude-code").status, "app");
+  assert.equal(by("claude-code").found, true);
+  assert.equal(by("cursor").status, "unreadable");
+  assert.equal(by("vscode").found, false);
+  assert.match(by("cursor").snippet, /"mcpServers"/);
+
+  // Claude Code: the app's entry is replaced (asked on the page), the rest of the file stays, a backup is kept
+  st = (await call(port, "POST", "/api/app", { secret, body: { id: "claude-code", action: "add" } })).body;
+  assert.equal(by("claude-code").status, "on");
+  const claude = readJson(join(HOME, ".claude.json"));
+  assert.deepEqual(claude.mcpServers.wridge, { type: "stdio", command: process.execPath, args: [BIN] });
+  assert.deepEqual(claude.mcpServers.other, { command: "x" });
+  assert.equal(claude.numStartups, 7);
+  assert.equal(readJson(join(HOME, ".claude.json.wridge-backup")).mcpServers.wridge.type, "http");
+  assert.ok(!existsSync(join(HOME, ".claude.json.wridge-tmp")));
+
+  // Cursor's file has a comment: not touched, and the page says why
+  const refused = await call(port, "POST", "/api/app", { secret, body: { id: "cursor", action: "add" } });
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.error, /plain JSON/);
+  assert.equal(readFileSync(join(HOME, ".cursor", "mcp.json"), "utf8"), cursorBefore);
+
+  // VS Code isn't installed yet: the file and its folders are made, with VS Code's own key
+  st = (await call(port, "POST", "/api/app", { secret, body: { id: "vscode", action: "add" } })).body;
+  const vscode = aiApps().find((a) => a.id === "vscode").file;
+  assert.deepEqual(Object.keys(readJson(vscode)), ["servers"]);
+  assert.equal(readJson(vscode).servers.wridge.type, "stdio");
+
+  // remove takes out only wridge
+  st = (await call(port, "POST", "/api/app", { secret, body: { id: "claude-code", action: "remove" } })).body;
+  assert.equal(by("claude-code").status, "off");
+  assert.deepEqual(readJson(join(HOME, ".claude.json")).mcpServers, { other: { command: "x" } });
+  assert.equal((await call(port, "POST", "/api/app", { secret, body: { id: "nope", action: "add" } })).status, 400);
+
+  await call(port, "POST", "/api/plugin/open", { secret });
+  assert.equal(opened, join(WHOME, "figma-plugin"));
+
+  assert.equal((await call(port, "POST", "/api/done", { secret })).status, 200);
+  assert.equal(await s.done, "done");
+  await assert.rejects(call(port, "GET", "/"), "the server is gone");
+});
+
+test("the setup page closes itself when nobody uses it", async () => {
+  const s = await startSetup({ root: ROOT, version: "1.12.0", bin: BIN, idleMs: 150 });
+  assert.equal(await s.done, "idle");
+});
+
+test("init: the project's files, for Windows and macOS alike, keeping what was there", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wridge-project-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  await assert.rejects(initProject({ dir, apps: ["claude-code"], version: "1.12.0", install: false }), /no package\.json/);
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "shop", private: true }));
+  assert.deepEqual(detectProjectApps(dir), ["claude-code"]);
+  mkdirSync(join(dir, ".vscode"));
+  writeFileSync(join(dir, ".vscode", "mcp.json"), JSON.stringify({ servers: { db: { command: "db" } }, inputs: [] }));
+  assert.deepEqual(detectProjectApps(dir), ["vscode"]);
+
+  const written = await initProject({ dir, apps: ["claude-code", "cursor", "vscode"], version: "1.12.0", install: false });
+  assert.deepEqual(written.map((w) => w.file), [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"]);
+  assert.deepEqual(readJson(join(dir, ".mcp.json")), { mcpServers: { wridge: { type: "stdio", command: "node", args: ["node_modules/@warayut/wridge/bin.mjs"] } } });
+  assert.deepEqual(readJson(join(dir, ".cursor", "mcp.json")).mcpServers.wridge.args, ["${workspaceFolder}/node_modules/@warayut/wridge/bin.mjs"]);
+  const vs = readJson(join(dir, ".vscode", "mcp.json"));
+  assert.deepEqual(vs.servers.db, { command: "db" });
+  assert.deepEqual(vs.inputs, []);
+  assert.equal(vs.servers.wridge.cwd, "${workspaceFolder}");
+  assert.ok(!existsSync(join(dir, ".mcp.json.wridge-backup")), "git keeps the old file; no backups in the project");
+});
+
+test("init from the command line (no npm install), and a person running plain `wridge` gets help", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wridge-project-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "package.json"), "{}");
+  const run = promisify(execFile);
+  const env = { ...process.env, WRIDGE_HOME: WHOME };
+  const { stdout } = await run(process.execPath, [BIN, "init", "--cursor", "--no-install"], { cwd: dir, env });
+  assert.match(stdout, /Cursor\s+\.cursor\/mcp\.json/);
+  assert.match(stdout, /Commit package\.json, package-lock\.json and \.cursor\/mcp\.json/);
+  assert.ok(existsSync(join(dir, ".cursor", "mcp.json")));
+  assert.ok(!existsSync(join(dir, ".mcp.json")));
+  assert.ok(existsSync(join(WHOME, "figma-plugin", "manifest.json")));
+  const none = await run(process.execPath, [BIN, "init", "--no-install"], { cwd: WHOME, env }).catch((e) => e);
+  assert.equal(none.code, 1);
+  assert.match(none.stderr, /no package\.json/);
+  assert.match((await run(process.execPath, [BIN, "--help"], { env })).stdout, /wridge setup/);
+});

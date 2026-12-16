@@ -12,4 +12,4 @@ const version = packed
   ? JSON.parse(readFileSync(join(HERE, "package.json"), "utf8")).version
   : JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
 const { main } = await import(pathToFileURL(packed ? join(HERE, "lib", "frontend.mjs") : join(root, "legacy-node", "frontend.mjs")).href);
-await main(process.argv.slice(2), { root, version });
+await main(process.argv.slice(2), { root, version, bin: fileURLToPath(import.meta.url) });

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ตั้งค่า wridge</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/ui.css">
+<style>
+  /* wridge setup (npm): one page, three steps — add to AI apps, the Figma plugin, start. */
+  .setup { max-width: 760px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 20px; }
+  .setup-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
+  .setup-head .brand { display: flex; align-items: center; gap: 10px; }
+  .setup-head h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+  .setup-head p { margin: 0; font-size: 15px; color: var(--text-muted); max-width: 60ch; }
+  .ver { font: 12px var(--mono); color: var(--text-muted); }
+  .nowrap { white-space: nowrap; }
+
+  .step { display: flex; flex-direction: column; gap: 16px; }
+  .step-head { display: flex; align-items: flex-start; gap: 14px; }
+  .step-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--on-ink);
+    font: 600 14px var(--mono); transition: background .3s, transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .step.is-done .step-num { background: var(--success); transform: scale(1.06); }
+  .step-head h2 { margin: 3px 0 2px; }
+  .step-head p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+  .apps { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+  .app { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border); background: var(--background); transition: background .2s; }
+  .app:last-child { border-bottom: 0; }
+  .app:hover { background: var(--surface-1); }
+  .app-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2);
+    font: 700 13px var(--mono); color: var(--text-2); transition: transform .25s cubic-bezier(.34,1.56,.64,1), background .25s, color .25s; }
+  .app:hover .app-icon { transform: rotate(-6deg) scale(1.05); }
+  .app.is-on .app-icon { background: var(--success-soft); color: var(--success-text); }
+  .app-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .app-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+  .app-file { font: 11.5px var(--mono); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-note { font-size: 12.5px; color: var(--text-muted); }
+  .app-note .mono { font-size: 11.5px; word-break: break-all; }
+  .app-actions { display: flex; gap: 6px; }
+  .app-extra { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 8px; }
+  .app-extra .codebox { margin: 0; }
+  .chip.pop { animation: chip-pop .45s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes chip-pop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  .path-row { display: flex; gap: 8px; align-items: stretch; }
+  .path-row .codebox { flex: 1; min-width: 0; margin: 0; }
+  .howto { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+  .howto b { font-weight: 600; color: var(--text); }
+  .hint { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+
+  .finish { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .finish-done { display: none; align-items: center; gap: 14px; }
+  .finish-done svg { width: 44px; height: 44px; flex: none; }
+  .finish-done svg circle { stroke: var(--success); stroke-dasharray: 126; stroke-dashoffset: 126; animation: draw .5s ease-out forwards; }
+  .finish-done svg path { stroke: var(--success); stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .35s .4s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .is-finished .finish-done { display: flex; animation: rise .4s ease-out both; }
+  .is-finished .finish-todo { display: none; }
+
+  .reveal { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .gone { opacity: .45; pointer-events: none; transition: opacity .3s; }
+
+  @media (max-width: 600px) {
+    .setup { padding: 28px 16px 56px; }
+    .app { grid-template-columns: 32px minmax(0, 1fr); }
+    .app-actions { grid-column: 2; }
+    .path-row { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .chip.pop, .is-finished .finish-done { animation: none; }
+    .finish-done svg circle, .finish-done svg path { animation: none; stroke-dashoffset: 0; }
+  }
+</style>
+</head>
+<body data-no-shell>
+<main class="setup" id="page">
+  <header class="setup-head reveal">
+    <div class="brand"><span class="wordmark"><span data-icon="logo"></span>wridge<span class="edition-badge">npm</span></span><span class="ver" id="ver"></span></div>
+    <h1>ตั้งค่า wridge <span class="nowrap">ในเครื่องนี้</span></h1>
+    <p>กดเพิ่ม wridge ให้แอป AI ที่ใช้ ทำครั้งเดียวต่อเครื่อง แล้วใช้ได้กับทุกโฟลเดอร์ (อยากให้ทั้งทีมใช้ผ่าน git ให้รัน <span class="mono">npx @warayut/wridge init</span> ในโปรเจกต์แทน)</p>
+  </header>
+
+  <section class="card card-pad step reveal" id="step-apps" style="animation-delay:.06s">
+    <div class="step-head"><span class="step-num">1</span><div><h2>เพิ่มให้แอป AI</h2><p>เลือกแอปที่ใช้ เพิ่มเสร็จแล้วเปิด session ใหม่ในแอปนั้น</p></div></div>
+    <div class="apps" id="apps">
+      <div class="app"><span class="skel" style="width:36px;height:36px;border-radius:10px"></span><span class="skel skel-line"></span><span></span></div>
+      <div class="app"><span class="skel" style="width:36px;height:36px;border-radius:10px"></span><span class="skel skel-line"></span><span></span></div>
+    </div>
+  </section>
+
+  <section class="card card-pad step reveal" id="step-plugin" style="animation-delay:.12s">
+    <div class="step-head"><span class="step-num">2</span><div><h2>ใส่ปลั๊กอินใน Figma</h2><p>ทำครั้งเดียวต่อเครื่อง wridge อัปเดตปลั๊กอินให้เองเมื่อมีเวอร์ชันใหม่</p></div></div>
+    <div class="path-row"><div class="codebox" id="manifest">…</div><button class="btn btn-secondary" id="copy-path">คัดลอก</button><button class="btn btn-secondary" id="open-folder">เปิดโฟลเดอร์</button></div>
+    <ol class="howto">
+      <li>เปิด <b>แอป Figma</b> (ตัวที่ลงในเครื่อง) แล้วเปิดไฟล์ไหนก็ได้</li>
+      <li>เมนู <b>Plugins → Development → Import plugin from manifest…</b></li>
+      <li>เลือกไฟล์ <span class="mono">manifest.json</span> ตามที่อยู่ข้างบน</li>
+    </ol>
+    <p class="hint">Figma บนเว็บเบราว์เซอร์ลงปลั๊กอินแบบนี้ไม่ได้ ต้องใช้แอป</p>
+  </section>
+
+  <section class="card card-pad step reveal" id="step-start" style="animation-delay:.18s">
+    <div class="step-head"><span class="step-num">3</span><div><h2>เริ่มใช้</h2><p>ใน Figma เปิด <b>Plugins → Development → wridge</b> ใส่รหัส 6 หลักที่ AI บอก (หรือกด Show the code) แล้วสั่งงาน AI ได้เลย</p></div></div>
+    <div class="finish" id="finish">
+      <div class="finish-todo"><p class="hint">เสร็จแล้วกดปุ่มนี้ หน้านี้จะปิดตัว (เปิดใหม่ได้ด้วย <span class="mono">wridge setup</span>)</p></div>
+      <div class="finish-done"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke-width="3"/><path d="m14 22.5 5.5 5.5L30 17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><h2>เรียบร้อย</h2><p class="hint">ปิดแท็บนี้ได้เลย</p></div></div>
+      <button class="btn btn-primary finish-todo" id="done">เสร็จแล้ว</button>
+    </div>
+  </section>
+</main>
+
+<script src="/ui.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const { esc, toast, setLoading, confirmDialog, copy } = window.ui;
+  const SECRET = new URLSearchParams(location.search).get('t') ?? '';
+  const ICON = { 'claude-code': 'CC', cursor: 'Cu', vscode: 'VS', 'claude-desktop': 'CD' };
+  const WHY = { 'not-json': 'ไฟล์นี้มีคอมเมนต์หรือเขียนไม่ตรงรูปแบบ JSON', 'not-object': 'ไฟล์นี้ไม่ใช่ JSON แบบที่แอปใช้', read: 'เปิดไฟล์นี้ไม่ได้' };
+  let state = null;
+  let shown = false;
+
+  async function api(method, path, body) {
+    const res = await fetch(path, { method, headers: { 'X-Wridge-Setup': SECRET, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error ?? `HTTP ${res.status}`), { data });
+    return data;
+  }
+
+  // what each app has now → its chip, note, buttons
+  function view(app) {
+    switch (app.status) {
+      case 'on': return { chip: ['ok', 'เพิ่มแล้ว'], buttons: [['remove', 'เอาออก', 'btn-ghost']] };
+      case 'app': return { chip: ['warn', 'ใช้แอป wridge อยู่'], note: 'ตอนนี้แอปนี้ต่อกับแอป wridge (ไอคอนแมวในถาด) ใช้ต่อแบบนั้นก็ได้ หรือเปลี่ยนมาใช้ตัว npm', buttons: [['switch', 'เปลี่ยนมาใช้ npm', 'btn-secondary']] };
+      case 'other': return { chip: ['warn', 'มี wridge อีกแบบ'], note: `ตอนนี้รัน <span class="mono">${esc(app.detail)}</span>`, buttons: [['switch', 'ใช้ตัวนี้แทน', 'btn-secondary'], ['remove', 'เอาออก', 'btn-ghost']] };
+      case 'unreadable': return { chip: ['bad', 'แก้ให้ไม่ได้'], note: `${WHY[app.reason] ?? WHY.read} wridge จึงไม่แตะไฟล์ ให้เปิดไฟล์แล้วเพิ่มส่วนนี้เอง`, snippet: true, buttons: [] };
+      default: return app.found
+        ? { chip: ['', 'ยังไม่ได้เพิ่ม'], buttons: [['add', 'เพิ่ม', 'btn-primary']] }
+        : { chip: ['', 'ไม่พบในเครื่องนี้'], buttons: [['add', 'เพิ่มไว้ก่อน', 'btn-secondary']] };
+    }
+  }
+
+  function renderApps(changed) {
+    $('apps').innerHTML = state.apps.map((app, i) => {
+      const v = view(app);
+      return `<div class="app${app.status === 'on' ? ' is-on' : ''}${shown ? '' : ' reveal'}" style="animation-delay:${0.1 + i * 0.05}s" data-id="${app.id}">
+        <span class="app-icon" aria-hidden="true">${ICON[app.id] ?? '··'}</span>
+        <div class="app-main">
+          <div class="app-name">${esc(app.name)}<span class="chip ${v.chip[0]}${app.id === changed ? ' pop' : ''}">${v.chip[1]}</span></div>
+          <div class="app-file" title="${esc(app.file)}">${esc(app.file)}</div>
+          ${v.note ? `<div class="app-note">${v.note}</div>` : ''}
+        </div>
+        <div class="app-actions">${v.buttons.map(([act, label, cls]) => `<button class="btn ${cls}" data-act="${act}">${label}</button>`).join('')}</div>
+        ${v.snippet ? `<div class="app-extra"><div class="codebox">${esc(app.snippet)}</div><div><button class="btn btn-secondary" data-act="copy">คัดลอก</button></div></div>` : ''}
+      </div>`;
+    }).join('');
+    $('step-apps').classList.toggle('is-done', state.apps.some((a) => a.status === 'on'));
+  }
+
+  function render(changed) {
+    $('ver').textContent = `v${state.version}`;
+    renderApps(changed);
+    $('manifest').textContent = state.plugin.manifest;
+    $('step-plugin').classList.toggle('is-done', state.plugin.ready);
+    shown = true;
+  }
+
+  $('apps').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const id = btn.closest('.app').dataset.id;
+    const app = state.apps.find((a) => a.id === id);
+    const act = btn.dataset.act;
+    if (act === 'copy') return toast((await copy(app.snippet)) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้ ลองเลือกข้อความเอง', { kind: 'info' });
+    if (act === 'switch' && !(await confirmDialog({
+      title: `ให้ ${app.name} ใช้ wridge ตัว npm?`,
+      body: app.status === 'app'
+        ? 'แอปนี้จะเลิกต่อกับแอป wridge (ไอคอนในถาด) แล้วเริ่ม wridge ตัว npm เองทุกครั้งที่เปิด session — ไฟล์เดิมถูกสำรองไว้ข้างกันครั้งแรกที่แก้'
+        : 'รายการ wridge เดิมของแอปนี้จะถูกแทนที่ — ไฟล์เดิมถูกสำรองไว้ข้างกันครั้งแรกที่แก้',
+      confirm: 'เปลี่ยน',
+    }))) return;
+    if (act === 'remove' && !(await confirmDialog({ title: `เอา wridge ออกจาก ${app.name}?`, body: 'ลบเฉพาะรายการ wridge ในไฟล์นี้ อย่างอื่นอยู่ครบ', confirm: 'เอาออก', danger: true }))) return;
+    setLoading(btn, true);
+    try {
+      state = await api('POST', '/api/app', { id, action: act === 'remove' ? 'remove' : 'add' });
+      render(id);
+      toast(act === 'remove' ? `เอา wridge ออกจาก ${app.name} แล้ว` : `เพิ่ม wridge ให้ ${app.name} แล้ว — เปิด session ใหม่เพื่อใช้`);
+    } catch (err) {
+      if (err.data?.state) { state = err.data.state; render(id); }
+      setLoading(btn, false);
+      toast(err.data?.state ? `แก้ไฟล์ของ ${app.name} ไม่ได้ ดูวิธีเพิ่มเองในแถวของแอป` : `ทำไม่สำเร็จ: ${err.message}`, { kind: 'error' });
+    }
+  });
+
+  $('copy-path').onclick = async () => toast((await copy(state.plugin.manifest)) ? 'คัดลอกที่อยู่แล้ว' : 'คัดลอกไม่ได้ ลองเลือกข้อความเอง', { kind: 'info' });
+  $('open-folder').onclick = async () => {
+    try { await api('POST', '/api/plugin/open'); toast('เปิดโฟลเดอร์แล้ว', { kind: 'info' }); } catch (err) { toast(err.message, { kind: 'error' }); }
+  };
+  $('done').onclick = async () => {
+    setLoading($('done'), true);
+    try { await api('POST', '/api/done'); } catch { /* the server may already be gone */ }
+    $('finish').classList.add('is-finished');
+    $('step-start').classList.add('is-done');
+    document.querySelectorAll('#step-apps .btn, #step-plugin .btn').forEach((b) => b.classList.add('gone'));
+  };
+
+  api('GET', '/api/state').then((s) => { state = s; render(); }).catch((err) => {
+    $('apps').innerHTML = `<div class="app"><span class="app-icon">!</span><div class="app-main"><div class="app-name">โหลดไม่ได้</div><div class="app-note">${esc(err.message)}</div></div></div>`;
+  });
+})();
+</script>
+</body>
+</html>

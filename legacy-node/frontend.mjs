@@ -15,7 +15,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { createBridge } from "./bridge.mjs";
 import { FRONTEND_SKILLS } from "./editions.mjs";
-import { copyPlugin, ensurePlugin, pluginDir } from "./install.mjs";
+import { copyPlugin, detectProjectApps, ensurePlugin, initProject, PROJECT_APPS, pluginDir } from "./install.mjs";
+import { startSetup } from "./setup.mjs";
 import { editionText } from "./skills.mjs";
 
 const WS_PORT = Number(process.env.WARA_PORT ?? 3155);
@@ -30,15 +31,21 @@ const textResult = (text, isError = false) => ({ content: [{ type: "text", text 
 
 const HELP = `wridge (npm) — Figma for AI (design + frontend skills)
 
-Usage
-  npx -y @warayut/wridge      MCP server over stdio (what your AI app runs)
-  npx @warayut/wridge plugin  copy the Figma plugin to ~/.wridge and show how to add it
-  npx @warayut/wridge open    open the dashboard (${DASHBOARD})
-  npx @warayut/wridge status  is wridge running, is Figma connected
-  npx @warayut/wridge --version
-  (installed with npm install -g @warayut/wridge, the command is just wridge: wridge plugin, wridge status…)
+Start (pick one)
+  For you, on this computer:   npm install -g @warayut/wridge
+                               wridge setup     a page with a button per AI app + where the Figma plugin is
+  For a project (team, git):   npx @warayut/wridge init     in the project folder; commit the files it writes
 
-Add it to Claude Code:  claude mcp add wridge -- npx -y @warayut/wridge
+Commands (installed: wridge <command>; otherwise npx @warayut/wridge <command>)
+  setup          add wridge to Claude Code, Cursor, VS Code or Claude Desktop for this computer
+  init           add wridge to this project: a devDependency + .mcp.json / .cursor / .vscode files
+                 (--claude --cursor --vscode pick the apps; --no-install skips npm install)
+  plugin         copy the Figma plugin to ~/.wridge/figma-plugin and show how to add it
+  open           open the dashboard (${DASHBOARD})
+  status         is wridge running, is Figma connected
+  mcp            the MCP server over stdio (what AI apps run; also what runs with no command)
+  --version
+
 Options: --profile=core|design|all (tools listed to the AI; the rest stay callable), WARA_PORT / WARA_HTTP_PORT (ports)`;
 
 // ---- talking to a hub ----
@@ -387,7 +394,57 @@ async function serveStdio({ root, version, profile }) {
   await server.connect(transport);
 }
 
-export async function main(argv, { root, version }) {
+/** Asks one question in the terminal. */
+async function ask(question) {
+  const { createInterface } = await import("node:readline/promises");
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await rl.question(question);
+  } finally {
+    rl.close();
+  }
+}
+
+const APP_FLAGS = { claude: "claude-code", cursor: "cursor", vscode: "vscode" };
+
+async function init(argv, { root, version }) {
+  const dir = process.cwd();
+  let apps = Object.entries(APP_FLAGS).filter(([f]) => argv.includes(`--${f}`)).map(([, id]) => id);
+  if (!apps.length) {
+    apps = detectProjectApps(dir);
+    if (process.stdin.isTTY && !argv.includes("--yes")) {
+      const names = (ids) => ids.map((id) => PROJECT_APPS.find((a) => a.id === id).name).join(", ");
+      const answer = (await ask(`Add wridge to this project for which AI apps? [${names(apps)}]\n(Enter to accept, or type any of: claude cursor vscode) `)).trim().toLowerCase();
+      if (answer) {
+        const picked = answer.split(/[\s,]+/).map((w) => APP_FLAGS[w] ?? (w === "code" ? "vscode" : null));
+        if (picked.includes(null) || !picked.length) throw new Error(`Didn't understand "${answer}". Use: claude, cursor, vscode.`);
+        apps = [...new Set(picked)];
+      }
+    }
+  }
+  const written = await initProject({ dir, apps, version, install: !argv.includes("--no-install") });
+  let plugin = "";
+  try {
+    ensurePlugin(root, version);
+    plugin = join(pluginDir(), "manifest.json");
+  } catch (err) {
+    plugin = `couldn't copy it (${err.message}); run: npx @warayut/wridge plugin`;
+  }
+  const ok = written.filter((w) => !w.error);
+  console.log(`\nwridge ${version} is in this project.`);
+  for (const w of ok) console.log(`  ${w.name.padEnd(12)} ${w.file}`);
+  for (const w of written.filter((x) => x.error)) console.log(`  ${w.name.padEnd(12)} ${w.file}: ${w.error}`);
+  console.log(`
+Next
+  1. Commit package.json, package-lock.json${ok.length ? ` and ${ok.map((w) => w.file).join(", ")}` : ""}.
+     Teammates run npm install; their AI app finds wridge when it opens this folder${ok.some((w) => w.id === "claude-code") ? "\n     (Claude Code asks once whether to use the project's servers: say yes)" : ""}.
+  2. Open a new session in your AI app here.
+  3. Figma plugin, once per computer: in the Figma app, Plugins → Development → Import plugin from manifest…
+     ${plugin}
+     Then run Plugins → Development → wridge and type the 6-digit code your AI gives you.`);
+}
+
+export async function main(argv, { root, version, bin = process.argv[1] }) {
   const flag = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
   const command = argv.find((a) => !a.startsWith("-")) ?? "mcp";
   const profile = flag("profile") ?? process.env.WRIDGE_PROFILE ?? "core";
@@ -395,9 +452,32 @@ export async function main(argv, { root, version }) {
   if (argv.includes("--version") || argv.includes("-v")) return console.log(version);
   if (argv.includes("--help") || argv.includes("-h") || command === "help") return console.log(HELP);
 
+  // a person typing just `wridge` gets help, not an MCP server waiting silently for an AI app
+  if (command === "mcp" && !argv.includes("mcp") && process.stdin.isTTY && process.stdout.isTTY) return console.log(HELP);
+
   switch (command) {
     case "mcp":
       return serveStdio({ root, version, profile });
+    case "setup": {
+      try {
+        ensurePlugin(root, version);
+      } catch (err) {
+        console.error(`couldn't copy the Figma plugin: ${err.message}`);
+      }
+      const s = await startSetup({ root, version, bin, openPage: argv.includes("--no-open") ? null : openBrowser });
+      console.log(`wridge setup is open in your browser:\n  ${s.url}\n(if it didn't open, paste that address into your browser; Ctrl+C here closes it)`);
+      const why = await s.done;
+      console.log(why === "idle" ? "Closed after 30 minutes without use. Run wridge setup to open it again." : "Done. Open a new session in your AI app.");
+      return;
+    }
+    case "init":
+      try {
+        return await init(argv, { root, version });
+      } catch (err) {
+        console.error(err.message);
+        process.exitCode = 1;
+        return;
+      }
     case "plugin": {
       const manifest = copyPlugin(root, version);
       console.log(`The wridge Figma plugin is in ${pluginDir()}
@@ -413,7 +493,7 @@ Figma in a web browser can't import plugins; use the desktop app.`);
     }
     case "open": {
       const s = await probe();
-      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge (npm) is added to it:\n  claude mcp add wridge -- npx -y @warayut/wridge`);
+      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge is added to it: run wridge setup (or npx @warayut/wridge setup).`);
       openBrowser(DASHBOARD);
       return console.log(DASHBOARD);
     }

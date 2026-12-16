@@ -64,7 +64,7 @@ write("AI_GUIDE.md", editionText(readFileSync(join(REPO, "AI_GUIDE.md"), "utf8")
 
 // ---- web: the pages this edition serves (frontend.mjs PAGES) and what they load ----
 const WEB = join(REPO, "web");
-const pages = ["dashboard.html", "skills.html", "404.html"];
+const pages = ["dashboard.html", "skills.html", "404.html", "setup.html"];
 const kit = ["ui.css", "ui.js", "fonts.css", "app-icons.js"];
 for (const f of pages) write(`web/${f}`, editionText(readFileSync(join(WEB, f), "utf8"), "frontend"));
 for (const f of kit) copy(join(WEB, f), `web/${f}`);
