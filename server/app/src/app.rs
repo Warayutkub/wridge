@@ -144,7 +144,7 @@ impl App {
     /// Read on every use so edits to the guide apply without a restart.
     pub fn read_guide(&self) -> String {
         match std::fs::read(&self.paths.guide) {
-            Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+            Ok(b) => crate::skills::edition_text(&String::from_utf8_lossy(&b), "app"),
             Err(_) => "AI_GUIDE.md is missing from the wridge folder.".into(),
         }
     }

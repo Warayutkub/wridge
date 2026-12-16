@@ -24,7 +24,7 @@ import { motionToSpec } from "./motion-figma.mjs";
 import { classify, lint, motionContext } from "./motion-handoff.mjs";
 import { compileLottie } from "./lottie.mjs";
 import { createFileGuard } from "./guards.mjs";
-import { loadSkills, skillIndex } from "./skills.mjs";
+import { editionText, loadSkills, skillIndex } from "./skills.mjs";
 import { defineTools } from "./tools.mjs";
 import * as appTools from "./tools-app.mjs";
 
@@ -81,7 +81,7 @@ const PAGES = {
 // Read on every use so edits to the guide apply without a restart.
 function readGuide() {
   try {
-    return readFileSync(GUIDE_PATH, "utf8");
+    return editionText(readFileSync(GUIDE_PATH, "utf8"), "app");
   } catch {
     return "AI_GUIDE.md is missing from the wridge folder.";
   }

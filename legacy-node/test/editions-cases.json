@@ -1,0 +1,56 @@
+[
+  {
+    "name": "line blocks: each edition keeps its own lines and drops the other's",
+    "text": "a\n<!-- app -->\nX\nX2\n<!-- /app -->\n<!-- frontend -->\nY\n<!-- /frontend -->\nb\n",
+    "app": "a\nX\nX2\nb\n",
+    "frontend": "a\nY\nb\n"
+  },
+  {
+    "name": "inline blocks inside a sentence",
+    "text": "Reuse first<!-- app --> (`code_graph find`)<!-- /app --><!-- frontend --> (search the project)<!-- /frontend -->.",
+    "app": "Reuse first (`code_graph find`).",
+    "frontend": "Reuse first (search the project)."
+  },
+  {
+    "name": "CRLF line endings",
+    "text": "a\r\n<!-- app -->\r\nX\r\n<!-- /app -->\r\nb",
+    "app": "a\r\nX\r\nb",
+    "frontend": "a\r\nb"
+  },
+  {
+    "name": "a block that ends the file without a newline",
+    "text": "a\n<!-- frontend -->\nY\n<!-- /frontend -->",
+    "app": "a\n",
+    "frontend": "a\nY\n"
+  },
+  {
+    "name": "table rows",
+    "text": "| a |\n<!-- app -->\n| b |\n| c |\n<!-- /app -->\n| d |",
+    "app": "| a |\n| b |\n| c |\n| d |",
+    "frontend": "| a |\n| d |"
+  },
+  {
+    "name": "indented markers in a list",
+    "text": "- one\n  <!-- app -->\n  - nested app\n  <!-- /app -->\n- two",
+    "app": "- one\n  - nested app\n- two",
+    "frontend": "- one\n- two"
+  },
+  {
+    "name": "Thai text and two blocks on one line",
+    "text": "ก<!-- app -->ข<!-- /app -->ค<!-- frontend -->ง<!-- /frontend -->จ<!-- app -->ฉ<!-- /app -->",
+    "app": "กขคจฉ",
+    "frontend": "กคงจ"
+  },
+  {
+    "name": "other HTML comments and unmatched markers stay as they are",
+    "text": "x <!-- note --> y <!-- app -->z<!-- /frontend --> w",
+    "app": "x <!-- note --> y <!-- app -->z<!-- /frontend --> w",
+    "frontend": "x <!-- note --> y <!-- app -->z<!-- /frontend --> w"
+  },
+  {
+    "name": "front matter can differ per edition",
+    "text": "---\nname: s\ndescription: Design<!-- app --> and code<!-- /app -->\n---\nBody",
+    "app": "---\nname: s\ndescription: Design and code\n---\nBody",
+    "frontend": "---\nname: s\ndescription: Design\n---\nBody"
+  }
+]

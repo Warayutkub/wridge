@@ -5,6 +5,12 @@
 //!   area: design | code | both (optional — design sessions list design skills, code sessions code skills)
 //!   ---
 //! They are read on every request, so adding or editing a file needs no restart.
+//!
+//! Editions: the wridge app and the wridge-frontend npm package share these files (and AI_GUIDE.md).
+//! Text only one edition should see sits between `<!-- app -->…<!-- /app -->` or
+//! `<!-- frontend -->…<!-- /frontend -->` (on their own lines, or inside a line). This server is the app:
+//! it keeps app blocks and drops frontend ones — the same cut as editionText in skills.mjs, tested on
+//! legacy-node/test/editions-cases.json by both.
 
 use std::cmp::Ordering;
 use std::path::Path;
@@ -90,6 +96,28 @@ pub fn estimate_tokens(text: &str) -> u64 {
     v.max(10.0) as u64
 }
 
+pub const EDITIONS: [&str; 2] = ["app", "frontend"];
+
+/// The text one edition sees: its own blocks without the markers, the other edition's blocks removed.
+pub fn edition_text(text: &str, edition: &str) -> String {
+    let line = regress::Regex::with_flags(r"^[ \t]*<!-- (app|frontend) -->[ \t]*\r?\n([\s\S]*?)^[ \t]*<!-- \/\1 -->[ \t]*(?:\r?\n|$)", "m").unwrap();
+    let inline = regress::Regex::new(r"<!-- (app|frontend) -->([\s\S]*?)<!-- \/\1 -->").unwrap();
+    let cut = |re: &regress::Regex, s: &str| -> String {
+        let mut out = String::with_capacity(s.len());
+        let mut last = 0;
+        for m in re.find_iter(s) {
+            out.push_str(&s[last..m.start()]);
+            if m.group(1).map(|r| &s[r]) == Some(edition) {
+                out.push_str(m.group(2).map(|r| &s[r]).unwrap_or(""));
+            }
+            last = m.end();
+        }
+        out.push_str(&s[last..]);
+        out
+    };
+    cut(&inline, &cut(&line, text))
+}
+
 pub fn load_skills(dir: &Path) -> Vec<Skill> {
     let Ok(entries) = std::fs::read_dir(dir) else { return vec![] };
     // readdirSync order (alphabetical on Windows/NTFS); the sort below decides the final order anyway.
@@ -103,7 +131,7 @@ pub fn load_skills(dir: &Path) -> Vec<Skill> {
         .iter()
         .filter_map(|f| {
             let bytes = std::fs::read(dir.join(f)).ok()?;
-            Some(parse(&String::from_utf8_lossy(&bytes), f))
+            Some(parse(&edition_text(&String::from_utf8_lossy(&bytes), "app"), f))
         })
         .collect();
     skills.sort_by(|a, b| locale_compare(&a.name, &b.name));
@@ -178,6 +206,23 @@ mod tests {
         assert_eq!(estimate_tokens(&"a".repeat(400)), 100);
         assert_eq!(estimate_tokens(&"ก".repeat(150)), 100);
         assert_eq!(estimate_tokens(""), 10);
+    }
+
+    #[test]
+    fn edition_text_cuts_like_skills_mjs() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../legacy-node/test/editions-cases.json")).unwrap();
+        for c in cases.as_array().unwrap() {
+            for edition in EDITIONS {
+                assert_eq!(edition_text(c["text"].as_str().unwrap(), edition), c[edition].as_str().unwrap(), "{} / {edition}", c["name"]);
+            }
+        }
+    }
+
+    #[test]
+    fn load_skills_shows_the_app_edition() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("s.md"), "---\nname: s\n---\nUse it<!-- app --> with code_graph<!-- /app -->.\n<!-- frontend -->\nSearch first.\n<!-- /frontend -->\n").unwrap();
+        assert_eq!(load_skills(dir.path())[0].body, "Use it with code_graph.");
     }
 
     #[test]
