@@ -26,6 +26,7 @@ import { compileLottie } from "./lottie.mjs";
 import { createFileGuard } from "./guards.mjs";
 import { loadSkills, skillIndex } from "./skills.mjs";
 import { defineTools } from "./tools.mjs";
+import * as appTools from "./tools-app.mjs";
 
 const WS_PORT = Number(process.env.WARA_PORT ?? 3155); // wridge: 3155/3156, so wara-bridge (3055/3056) can run at the same time
 const HTTP_PORT = Number(process.env.WARA_HTTP_PORT ?? 3156);
@@ -265,7 +266,7 @@ function send(command, params = {}, timeoutMs = COMMAND_TIMEOUT_MS) {
 // ---- tools ----
 
 // Figma writes only reach the file the AI checked (guards.mjs); plugin-side guards live in code.ts.
-const TOOLS = defineTools(createFileGuard(send, { epoch: () => epoch }));
+const TOOLS = defineTools(createFileGuard(send, { epoch: () => epoch }), appTools);
 const TOOL_MAP = new Map(TOOLS.map((t) => [t.name, t]));
 
 // Some MCP clients hand the model prefixed names (e.g. "mcp_wara-bridge_create_frame").
