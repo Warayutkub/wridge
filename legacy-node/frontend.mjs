@@ -37,7 +37,7 @@ Start (pick one)
   For a project (team, git):   npx @warayut/wridge init     in the project folder; commit the files it writes
 
 Commands (installed: wridge <command>; otherwise npx @warayut/wridge <command>)
-  setup          add wridge to Claude Code, Cursor, VS Code or Claude Desktop for this computer
+  setup          add wridge to the AI apps on this computer (11 it knows, or any MCP app)
   init           add wridge to this project: a devDependency + .mcp.json / .cursor / .vscode files
                  (--claude --cursor --vscode pick the apps; --no-install skips npm install)
   plugin         copy the Figma plugin to ~/.wridge/figma-plugin and show how to add it
