@@ -161,7 +161,7 @@ function renderDesignMap(map, maxScreens) {
 // Plain pass-through tools share the plugin command name.
 // `app` (tools-app.mjs) adds the tools only the wridge app serves — code graph, project memory and
 // knowledge, tasks, reports, load tests — at their place in the list, the order the Rust registry mirrors.
-// Without it (the wridge-frontend edition) nothing here loads the code graph or node:sqlite.
+// Without it (the npm edition) nothing here loads the code graph or node:sqlite.
 export function defineTools(send, app) {
   const tools = [];
   const tool = (name, description, inputSchema, run = async (args) => text(await send(name, args))) =>

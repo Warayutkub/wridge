@@ -303,7 +303,7 @@
 
   // ---- Side menu shared by every page (Figma "Brain · Prototype"): brain / design / code groups, the
   // project picker, and a status light. Each page's own top bar stays as its toolbar; its old nav is hidden.
-  // wridge-frontend (npm) serves only the overview and the skills, and marks its pages data-edition="frontend".
+  // the npm edition serves only the overview and the skills, and marks its pages data-edition="frontend".
   const FRONTEND = document.documentElement.dataset.edition === 'frontend';
   const NAV = FRONTEND ? [{ label: 'Figma', items: [['/', 'Overview']] }] : [
     { label: 'Project', items: [['/tasks', 'Tasks'], ['/brain', 'Notes'], ['/reports', 'Reports'], ['/github', 'GitHub']] },
@@ -324,7 +324,7 @@
     side.setAttribute('aria-label', 'Menu');
     // the npm edition says so next to the name (and in the tab title), so it is never mistaken for the app
     if (FRONTEND && !/\bnpm\b/.test(document.title)) document.title = document.title.replace(/\bwridge\b/, 'wridge npm');
-    side.innerHTML = `<a class="wordmark" href="${FRONTEND ? '/' : '/brain'}"${FRONTEND ? ' aria-label="wridge, npm edition"' : ''}><span data-icon="logo"></span>wridge${FRONTEND ? '<span class="edition-badge" title="wridge-frontend from npm">npm</span>' : ''}</a>
+    side.innerHTML = `<a class="wordmark" href="${FRONTEND ? '/' : '/brain'}"${FRONTEND ? ' aria-label="wridge, npm edition"' : ''}><span data-icon="logo"></span>wridge${FRONTEND ? '<span class="edition-badge" title="wridge from npm">npm</span>' : ''}</a>
       <div class="side-project"></div>
       <nav class="side-groups">${NAV.map((g) => `<div class="side-group"${g.code ? ' data-code' : ''}><div class="side-label">${esc(g.label)}</div>${g.items.map(item).join('')}</div>`).join('')}</nav>
       <div class="side-foot">${item(['/skills', 'Skills'])}<a class="side-status" href="${FRONTEND ? '/' : '/app'}" title="${FRONTEND ? 'Overview' : 'Open the wridge window page'}"><span class="dot"></span><span class="txt">Checking…</span></a></div>`;

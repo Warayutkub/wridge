@@ -1,4 +1,4 @@
-// wridge-frontend (npm): the Figma tools, 18 design/frontend skills and a small dashboard, for any OS.
+// wridge on npm (the "frontend" edition): the Figma tools, 18 design/frontend skills and a small dashboard, for any OS.
 // Each AI app (Claude Code, Cursor…) starts its own copy over stdio. Only one process can hold the plugin
 // port, so the first one up is the hub (plugin socket 3155 + dashboard/API 3156) and the others send their
 // tool calls to it (POST /api/tool, X-Wridge-Session). When the wridge app is running, the app is the hub.
@@ -29,16 +29,16 @@ const PLUGIN_FILES = ["manifest.json", "code.js", "ui.html"];
 const log = (...args) => console.error(`[wridge ${new Date().toLocaleTimeString("en-GB")}]`, ...args);
 const textResult = (text, isError = false) => ({ content: [{ type: "text", text }], ...(isError ? { isError: true } : {}) });
 
-const HELP = `wridge-frontend — Figma for AI (design + frontend skills)
+const HELP = `wridge (npm) — Figma for AI (design + frontend skills)
 
 Usage
-  npx -y wridge-frontend            MCP server over stdio (what your AI app runs)
-  npx wridge-frontend plugin        copy the Figma plugin to ~/.wridge and show how to add it
-  npx wridge-frontend open          open the dashboard (${DASHBOARD})
-  npx wridge-frontend status        is wridge running, is Figma connected
-  npx wridge-frontend --version
+  npx -y wridge            MCP server over stdio (what your AI app runs)
+  npx wridge plugin        copy the Figma plugin to ~/.wridge and show how to add it
+  npx wridge open          open the dashboard (${DASHBOARD})
+  npx wridge status        is wridge running, is Figma connected
+  npx wridge --version
 
-Add it to Claude Code:  claude mcp add wridge -- npx -y wridge-frontend
+Add it to Claude Code:  claude mcp add wridge -- npx -y wridge
 Options: --profile=core|design|all (tools listed to the AI; the rest stay callable), WARA_PORT / WARA_HTTP_PORT (ports)`;
 
 // ---- talking to a hub ----
@@ -249,7 +249,7 @@ export function createFrontend({ root, version, profile = "core", session = `fro
   let mode = "none"; // "hub": this process holds the ports; "forward": another wridge does
   let connecting = null;
 
-  // A follower of another AI app's wridge-frontend takes the ports as soon as that app closes, so the plugin
+  // A follower of another AI app's wridge (npm) takes the ports as soon as that app closes, so the plugin
   // and the dashboard come back without waiting for this AI's next tool call. Only a refused connection
   // counts (a busy hub just answers late), and it never takes the ports of the wridge app, which the
   // person may be restarting: then the next tool call takes over, as before.
@@ -417,7 +417,7 @@ Figma in a web browser can't import plugins; use the desktop app.`);
     }
     case "open": {
       const s = await probe();
-      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge-frontend is added to it:\n  claude mcp add wridge -- npx -y wridge-frontend`);
+      if (!s) return console.log(`wridge isn't running. It starts with your AI app once wridge (npm) is added to it:\n  claude mcp add wridge -- npx -y wridge`);
       openBrowser(DASHBOARD);
       return console.log(DASHBOARD);
     }

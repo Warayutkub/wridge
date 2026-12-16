@@ -1,4 +1,4 @@
-# wridge-frontend
+# wridge (npm)
 
 **Figma for AI.** Lets Claude Code, Cursor, VS Code and other MCP apps read and build your Figma designs, then turn approved screens into frontend code. It comes with 18 design and frontend skills.
 
@@ -18,22 +18,22 @@ Works on Windows, macOS and Linux (Node.js 20 or newer). This is the npm edition
 ### 1. Add it to your AI app
 **Claude Code**
 ```
-claude mcp add wridge -- npx -y wridge-frontend
+claude mcp add wridge -- npx -y wridge
 ```
 
 **Cursor** (`~/.cursor/mcp.json`), **VS Code** (`.vscode/mcp.json`, key `servers`), **Claude Desktop** (`claude_desktop_config.json`)
 ```json
 {
   "mcpServers": {
-    "wridge": { "command": "npx", "args": ["-y", "wridge-frontend"] }
+    "wridge": { "command": "npx", "args": ["-y", "wridge"] }
   }
 }
 ```
-On Windows, if your app can't start `npx`, use `"command": "cmd", "args": ["/c", "npx", "-y", "wridge-frontend"]`.
+On Windows, if your app can't start `npx`, use `"command": "cmd", "args": ["/c", "npx", "-y", "wridge"]`.
 
 ### 2. Add the Figma plugin (once)
 ```
-npx wridge-frontend plugin
+npx wridge plugin
 ```
 This copies the plugin to `~/.wridge/figma-plugin`. Then, in the **Figma desktop app**:
 1. Open a design file.
@@ -54,15 +54,15 @@ Pairing stops a website from talking to wridge pretending to be the plugin. If y
 The AI checks which Figma file is open before it changes anything, and builds new things next to your existing work.
 
 ## Several AI apps at once
-Every AI app starts its own copy of wridge-frontend. The first one holds the plugin connection (port 3155) and the dashboard (port 3156), and the others send their commands through it. If you close that app, the next one takes over, and the plugin reconnects by itself. If the wridge desktop app is running, everything goes through the app.
+Every AI app starts its own copy of wridge (npm). The first one holds the plugin connection (port 3155) and the dashboard (port 3156), and the others send their commands through it. If you close that app, the next one takes over, and the plugin reconnects by itself. If the wridge desktop app is running, everything goes through the app.
 
 ## Commands
 | Command | What it does |
 |---|---|
-| `npx -y wridge-frontend` | The MCP server (your AI app runs this) |
-| `npx wridge-frontend plugin` | Copy the Figma plugin and show how to add it |
-| `npx wridge-frontend open` | Open the dashboard |
-| `npx wridge-frontend status` | Show whether wridge is running and Figma is connected |
+| `npx -y wridge` | The MCP server (your AI app runs this) |
+| `npx wridge plugin` | Copy the Figma plugin and show how to add it |
+| `npx wridge open` | Open the dashboard |
+| `npx wridge status` | Show whether wridge is running and Figma is connected |
 
 **Options**
 - `--profile=core|design|all`: which tools are listed to the AI (default `core`). Every other tool stays callable through `call_tool` and `run_batch`.
@@ -70,10 +70,10 @@ Every AI app starts its own copy of wridge-frontend. The first one holds the plu
 
 ## Troubleshooting
 - **"Figma plugin is not connected":** run Plugins → Development → wridge in the Figma desktop app and keep its window open.
-- **The plugin asks for a code:** see [Pair it](#3-pair-it-once). The code is on http://localhost:3156 while the plugin waits. A plugin window without a code box is an old copy: run `npx wridge-frontend plugin` again and reopen it.
+- **The plugin asks for a code:** see [Pair it](#3-pair-it-once). The code is on http://localhost:3156 while the plugin waits. A plugin window without a code box is an old copy: run `npx wridge plugin` again and reopen it.
 - **The plugin says "Not running":** wridge starts when your AI app starts. Open the AI app, or restart it after adding wridge.
 - **"ports 3155 and 3156 are used by another program":** close that program, or set `WARA_PORT` / `WARA_HTTP_PORT` (the plugin always uses 3155).
-- **Get the latest version:** `npx -y wridge-frontend@latest`, then restart your AI app.
+- **Get the latest version:** `npx -y wridge@latest`, then restart your AI app.
 
 ## Privacy
 Everything runs on your computer. wridge listens only on `127.0.0.1`, refuses requests from other websites, works only with a plugin window you paired, and sends nothing to any server. Your designs go only between Figma and your AI app. The pairing keeps only a fingerprint (SHA-256) of each plugin's key, in `~/.wridge/plugin-pairing.json`.

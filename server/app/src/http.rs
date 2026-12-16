@@ -418,7 +418,7 @@ async fn dispatch(app: &Ctx, mut req: Req) -> anyhow::Result<Response> {
         if let Some((_, file, kind)) = PAGES.iter().find(|(p, _, _)| *p == path) {
             let bytes = read_file(&app.paths.web.join(file))?;
             let text = String::from_utf8_lossy(&bytes).into_owned();
-            // the pages are shared with wridge-frontend, which drops their <!-- app --> parts
+            // the pages are shared with wridge (npm), which drops their <!-- app --> parts
             let text = if *kind == "text/html" { crate::skills::edition_text(&text, "app") } else { text };
             return Ok(bytes_response(&format!("{kind}; charset=utf-8"), "no-store", text.into_bytes()));
         }

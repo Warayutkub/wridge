@@ -4,7 +4,7 @@
 //! dashboard and the app window, never sent over the socket) into the plugin window, which then keeps a
 //! token in figma.clientStorage and sends it with every hello.
 //!
-//! The tokens' SHA-256 hashes live in one file that the app (Rust or Node) and wridge-frontend share:
+//! The tokens' SHA-256 hashes live in one file that the app (Rust or Node) and wridge (npm) share:
 //! `~/.wridge/plugin-pairing.json`, or `WRIDGE_PAIRING_FILE` (paths.rs).
 
 use std::path::{Path, PathBuf};

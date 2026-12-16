@@ -1,4 +1,4 @@
-// wridge-frontend end to end: two AI apps start the package over stdio (packages/frontend/bin.mjs, run from
+// wridge (npm) end to end: two AI apps start the package over stdio (packages/frontend/bin.mjs, run from
 // the repo), the first becomes the hub, the second sends its calls there; when the first closes, the second
 // takes over. Spare ports (never the user's 3155/3156) and a fake plugin window.
 import assert from "node:assert/strict";
@@ -47,7 +47,7 @@ function get(path) {
 const text = (result) => result.content.map((c) => c.text).join("\n");
 const call = (ai, name, args = {}) => ai.client.callTool({ name, arguments: args });
 
-test("wridge-frontend: hub, forwarding, takeover, and only the frontend's tools, skills and pages", async () => {
+test("wridge (npm): hub, forwarding, takeover, and only the frontend's tools, skills and pages", async () => {
   const a = await startAI("first");
 
   // tools and guide of this edition only
@@ -76,7 +76,7 @@ test("wridge-frontend: hub, forwarding, takeover, and only the frontend's tools,
   const home = (await get("/")).body;
   assert.match(home, /<html[^>]*data-edition="frontend"/);
   assert.doesNotMatch(home, /<!-- \/?app -->|href="\/code"|id="restart-btn"|id="stop-btn"|id="k-mcp"/);
-  assert.match(home, /npx wridge-frontend plugin/);
+  assert.match(home, /npx wridge plugin/);
   // everything the pages load is served (ui.js loads the Lottie player; skills.html the icon set)
   for (const page of ["/", "/skills", "/nope"]) {
     const html = (await get(page)).body;
@@ -117,7 +117,7 @@ test("wridge-frontend: hub, forwarding, takeover, and only the frontend's tools,
   await again.close();
 });
 
-test("wridge-frontend never takes the wridge app's ports by itself", async () => {
+test("wridge (npm) never takes the wridge app's ports by itself", async () => {
   // a stand-in for the wridge app (its status has no edition) on other spare ports, which then stops
   const [ws, http] = [4765, 4766];
   let asked = 0;

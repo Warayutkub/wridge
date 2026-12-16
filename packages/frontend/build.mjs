@@ -1,4 +1,4 @@
-// Builds the wridge-frontend npm package into packages/frontend/dist/ from the repo's own files:
+// Builds the npm package `wridge` into packages/frontend/dist/ from the repo's own files:
 //   lib/          the Node engine modules frontend.mjs needs (legacy-node/, found by following imports)
 //   skills/       the 18 frontend skills, with the app-only text cut out (editionText)
 //   AI_GUIDE.md   the frontend guide
@@ -97,11 +97,11 @@ const dependencies = Object.fromEntries([...packages].sort().map((p) => {
   return [p, engineDeps[p]];
 }));
 write("package.json", `${JSON.stringify({
-  name: "wridge-frontend",
+  name: "wridge",
   version,
   description: "Figma for AI: lets Claude Code, Cursor and other MCP apps read and build your Figma designs, with design and frontend-code skills.",
   type: "module",
-  bin: { "wridge-frontend": "bin.mjs" },
+  bin: { wridge: "bin.mjs" },
   engines: { node: ">=20" },
   license: "SEE LICENSE IN LICENSE",
   homepage: "https://github.com/Warayutkub/wridge#readme",
@@ -117,7 +117,7 @@ const size = (dir) => readdirSync(dir).reduce((n, f) => {
   const p = join(dir, f);
   return n + (statSync(p).isDirectory() ? size(p) : statSync(p).size);
 }, 0);
-console.log(`wridge-frontend ${version} → ${relative(REPO, DIST)} (${(size(DIST) / 1024 / 1024).toFixed(2)} MB unpacked)`);
+console.log(`wridge (npm) ${version} → ${relative(REPO, DIST)} (${(size(DIST) / 1024 / 1024).toFixed(2)} MB unpacked)`);
 console.log(`  lib: ${seen.size} modules · skills: ${FRONTEND_SKILLS.length} · deps: ${Object.keys(dependencies).join(", ")}`);
 for (const w of warnings) console.log(`  ⚠ ${w}`);
 if (existsSync(join(DIST, "lib", "codegraph"))) throw new Error("codegraph leaked into lib/");

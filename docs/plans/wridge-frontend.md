@@ -1,4 +1,4 @@
-# แผน: wridge-frontend (npm)
+# แผน: wridge บน npm (เดิมชื่อ wridge-frontend)
 
 สถานะ: **อนุมัติแล้ว 2026-12-16** · ทำบน branch `feat/frontend-npm` · การ์ด T-23 · decision D-8
 ความคืบหน้า: F1 ✓ · F2 ✓ · F3 ✓ (2026-12-16) · F4 ไม่ทำ (ไม่ขึ้น Community) · F5 เตรียมของครบ รอคุณ publish
@@ -10,7 +10,7 @@
 แจก wridge รุ่นสำหรับคนทำ **frontend** ให้ใช้ได้ทุกระบบ ทั้ง Windows, Mac และ Linux (แอปตอนนี้ลงได้แค่ Windows) ติดตั้งด้วยคำสั่งเดียว:
 
 ```
-claude mcp add wridge -- npx -y wridge-frontend
+claude mcp add wridge -- npx -y wridge
 ```
 
 ใน Cursor, VS Code และ Claude Desktop ก็ใส่คำสั่งเดียวกันใน config ของ MCP
@@ -63,7 +63,7 @@ claude mcp add wridge -- npx -y wridge-frontend
   - ทำจริง: หน้าควบคุม + Skills + 404 และป้ายรหัสจับคู่บนหน้าควบคุม
   - Motion ไม่ได้ใส่ เพราะอ่านไฟล์ Lottie จากโฟลเดอร์โปรเจกต์โค้ด (`/api/code/projects`, ตัวเลือกโฟลเดอร์ของ Windows) ซึ่งรุ่นนี้ไม่มี
 - **ไม่มี:** Tasks, Reports, Brain, Code graph, Data, Flows, GitHub, Settings ของแอป
-- **เปิดยังไง:** server เปิดหน้าให้เองตอน AI เริ่ม แต่ไม่เด้งเบราว์เซอร์ คนพิมพ์ `npx wridge-frontend open` หรือเปิดลิงก์เอง ถ้าแอปเปิดอยู่ หน้า 3156 เป็นของแอป
+- **เปิดยังไง:** server เปิดหน้าให้เองตอน AI เริ่ม แต่ไม่เด้งเบราว์เซอร์ คนพิมพ์ `npx wridge open` หรือเปิดลิงก์เอง ถ้าแอปเปิดอยู่ หน้า 3156 เป็นของแอป
 - **ความปลอดภัย:** bind `127.0.0.1` และใช้ตัวกัน Host/Origin ชุดเดิม
 
 ## เครื่องมือที่ใส่
@@ -79,8 +79,8 @@ claude mcp add wridge -- npx -y wridge-frontend
 ปัญหา: AI แต่ละตัว (Claude Code, Cursor …) เปิด process ของตัวเอง แต่มีได้แค่ตัวเดียวที่ถือ port 3155 ที่ plugin ต่อเข้ามา
 
 ```
-AI ตัวแรก ─► wridge-frontend (ศูนย์กลาง: ถือ 3155 ให้ plugin + 3156 API)
-AI ตัวที่สอง ─► wridge-frontend ─► ส่งต่อผ่าน 3156 ไปที่ศูนย์กลาง
+AI ตัวแรก ─► wridge (npm) (ศูนย์กลาง: ถือ 3155 ให้ plugin + 3156 API)
+AI ตัวที่สอง ─► wridge (npm) ─► ส่งต่อผ่าน 3156 ไปที่ศูนย์กลาง
 แอป wridge เปิดอยู่ (Windows) ─► แอปเป็นศูนย์กลาง ทุกตัวส่งต่อไปที่แอป
 ```
 
@@ -93,7 +93,7 @@ AI ตัวที่สอง ─► wridge-frontend ─► ส่งต่อ�
 plugin ตัวเดียวใช้ร่วมกันทั้งแอปและ npm
 
 **ขั้นที่ 1: แนบไปกับแพ็กเกจ** (ไม่ต้องรอใคร)
-- คำสั่ง `npx wridge-frontend plugin` คัดลอก plugin ไปไว้ที่ถาวร (`~/.wridge/figma-plugin`) แล้วบอกขั้นตอน: Figma → Plugins → Development → Import plugin from manifest
+- คำสั่ง `npx wridge plugin` คัดลอก plugin ไปไว้ที่ถาวร (`~/.wridge/figma-plugin`) แล้วบอกขั้นตอน: Figma → Plugins → Development → Import plugin from manifest
 - **ข้อจำกัด:** ใช้ได้แค่ Figma แบบแอป (Windows/Mac) **Linux ใช้ไม่ได้** เพราะไม่มีแอป Figma และ Figma บนเว็บ import plugin แบบ development ไม่ได้
 
 **ขั้นที่ 2: เผยแพร่บน Figma Community** — **ไม่ทำ (ตัดสิน 2026-12-16)** แจก plugin แบบขั้นที่ 1 อย่างเดียว เก็บรายละเอียดข้างล่างไว้เผื่อเปลี่ยนใจ
@@ -103,7 +103,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
   - ผลกระทบมีแค่ความสามารถเล็ก ๆ นั้นหายไป
 - ใช้ plugin id เดิมที่บัญชีคุณมีอยู่แล้ว ต้องผ่านการรีวิวของ Figma ซึ่งใช้เวลาหลายวัน
 - **ยังต้องทดสอบ:** Figma บนเว็บต่อ localhost ได้จริงไหม เพราะเบราว์เซอร์เริ่มเข้มเรื่องหน้าเว็บที่ต่อเข้าเครื่องตัวเอง
-- เวอร์ชัน plugin บน Community อัปเดตเองตามจังหวะ Figma ไม่ตรงกับเวอร์ชัน npm ทุกครั้ง ฝั่ง server จึงต้องรับ plugin ที่เก่าหรือใหม่กว่าได้ และถ้าเข้ากันไม่ได้ต้องบอกให้ชัด เช่น "อัปเดต plugin" หรือ "`npx -y wridge-frontend@latest`"
+- เวอร์ชัน plugin บน Community อัปเดตเองตามจังหวะ Figma ไม่ตรงกับเวอร์ชัน npm ทุกครั้ง ฝั่ง server จึงต้องรับ plugin ที่เก่าหรือใหม่กว่าได้ และถ้าเข้ากันไม่ได้ต้องบอกให้ชัด เช่น "อัปเดต plugin" หรือ "`npx -y wridge@latest`"
 
 ## ความปลอดภัย (ต้องทำก่อนแจกคนอื่น)
 - **ปัญหา:** ตอนนี้ port ของ plugin รับทุกการเชื่อมต่อที่ Origin เป็น `null` หรือไม่มี Origin เว็บไหนก็ได้ที่ทำ sandboxed iframe จะได้ Origin `null` เหมือนกัน จึงแอบอ้างเป็น plugin ได้ ผลคือเห็นคำสั่งที่ AI ส่ง และส่งข้อมูลปลอมกลับได้
@@ -131,7 +131,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
   - `entry.mjs`: MCP ผ่าน stdio + ศูนย์กลาง/ส่งต่อ + คำสั่ง `plugin`, `status`
   - script build ที่ประกอบแพ็กเกจจากของเดิม: โมดูลที่ใช้จาก `legacy-node/`, plugin ที่ build แล้ว, skill 18 ตัวที่ตัดส่วนแยกรุ่นแล้ว, และ guide รุ่น frontend
 - **package.json:**
-  - `bin: wridge-frontend`
+  - `bin: wridge`
   - `engines: node >=20`
   - dependencies: `@modelcontextprotocol/sdk`, `ws`, `zod`, `elkjs`, `pdf-lib` (เท่าที่โมดูลที่ใส่ใช้จริง)
 - **ขนาดคาด:** ราว 2–4 MB
@@ -165,7 +165,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 | F1 แยก engine | แยกเครื่องมือแอปออกจาก `tools.mjs`, เพิ่ม profile `frontend`, ใส่เครื่องหมายแยกรุ่นใน skill และ AI_GUIDE | แอปทำงานเหมือนเดิม และ parity ผ่าน |
 | F2 แพ็กเกจ | `packages/frontend`: entry, ศูนย์กลาง/ส่งต่อ, build, README, หน้า localhost แบบย่อ | `npm pack` แล้วใช้กับ Claude Code บนเครื่องนี้ได้ |
 | F3 จับคู่ | ระบบรหัสจับคู่ใน server ทั้ง Node และ Rust และใน plugin | แอปกับ npm ปลอดภัยเท่ากัน |
-| ~~F4 plugin สาธารณะ~~ | ไม่ทำ: ไม่ขึ้น Figma Community (ตัดสิน 2026-12-16) | plugin แจกผ่าน `npx wridge-frontend plugin` อย่างเดียว |
+| ~~F4 plugin สาธารณะ~~ | ไม่ทำ: ไม่ขึ้น Figma Community (ตัดสิน 2026-12-16) | plugin แจกผ่าน `npx wridge plugin` อย่างเดียว |
 | F5 ออกของ | เทส Linux, ออกพร้อมแอป 1.11.0 | ⏸ คุณกด `npm publish` และ Publish release |
 
 **ภายหลัง**
@@ -175,7 +175,7 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 - เพิ่มหน้า Mac/Linux บนเว็บ wridge
 
 ## ตัดสินแล้ว (2026-12-16)
-1. ชื่อแพ็กเกจ `wridge-frontend`
+1. ชื่อแพ็กเกจ ~~`wridge-frontend`~~ → **`wridge`** (เปลี่ยน 2026-12-16 ชื่อว่างบน npm)
 2. skill 18 ตัวตามตาราง (ไม่ใส่ seo, code-review)
 3. ไม่ใส่ code graph / project memory ใน v1
 4. plugin: ทาง 1 (แนบไปกับแพ็กเกจ, import เอง — Windows/Mac) ~~แล้วค่อยขึ้น Figma Community~~ → ดูข้อ 10
@@ -184,4 +184,4 @@ plugin ตัวเดียวใช้ร่วมกันทั้งแอ�
 7. publish: ผมเตรียม + `--dry-run` + ลอง `npm pack` จริง; คุณกด `npm publish` ด้วยบัญชีตัวเอง (2FA); อีเมลบัญชี npm จะโชว์ในข้อมูลแพ็กเกจ
 8. หน้า localhost แบบย่อ (หน้าควบคุม, Skills, Motion, ตั้งค่า plugin) อยู่ใน F2
 9. ทำต่อถึง F3 รวดเดียว แล้วหยุดก่อน F4
-10. ไม่ขึ้น Figma Community: ตัด F4 ออก plugin แจกผ่าน `npx wridge-frontend plugin` แล้ว import เองในแอป Figma (Windows/Mac) อย่างเดียว ใช้ Figma บนเว็บและ Linux ไม่ได้ ยังคง `enablePrivatePluginApi` ไว้ (2026-12-16)
+10. ไม่ขึ้น Figma Community: ตัด F4 ออก plugin แจกผ่าน `npx wridge plugin` แล้ว import เองในแอป Figma (Windows/Mac) อย่างเดียว ใช้ Figma บนเว็บและ Linux ไม่ได้ ยังคง `enablePrivatePluginApi` ไว้ (2026-12-16)

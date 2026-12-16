@@ -7,7 +7,7 @@
 //! `WRIDGE_DATA_DIR` is the person's own folder that survives updates (the packaged app's data folder);
 //! without it, `app_dir`.
 //! `WRIDGE_PAIRING_FILE`: the plugin pairings (pairing.rs), else `~/.wridge/plugin-pairing.json`, which the
-//! Node server and wridge-frontend share.
+//! Node server and wridge (npm) share.
 
 use std::path::{Path, PathBuf};
 

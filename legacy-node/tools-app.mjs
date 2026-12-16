@@ -1,6 +1,6 @@
 // The tools only the wridge app serves: the code graph, project knowledge and memory, tasks, reports and
 // load tests. tools.mjs calls these at their place in the tool list (defineTools(send, app)), so the order
-// stays the one server/app/src/tools.rs mirrors. The wridge-frontend edition leaves this file out, so it
+// stays the one server/app/src/tools.rs mirrors. The npm edition leaves this file out, so it
 // never loads the code graph, tree-sitter or node:sqlite.
 import { z } from "zod";
 import { openGraph, updateGraph } from "./codegraph/build.mjs";

@@ -10,9 +10,9 @@ You can read and edit the user's Figma file through wridge. This is the core gui
 4. **Server down** (connection refused / `wridge status` fails) → ask the user to open the wridge app (the cat icon in the tray) and press **Start server** — or turn on Settings → Startup → *Start the server when wridge opens*. Never start it yourself.
 <!-- /app -->
 <!-- frontend -->
-4. **wridge not answering** (tools fail with connection errors) → wridge-frontend starts with this AI app; ask the user to restart the AI app. Never start or install anything yourself.
+4. **wridge not answering** (tools fail with connection errors) → wridge (npm) starts with this AI app; ask the user to restart the AI app. Never start or install anything yourself.
 <!-- /frontend -->
-5. **Plugin not connected** → ask the user to run Figma → Plugins → Development → wridge.<!-- frontend --> The first time, `npx wridge-frontend plugin` shows how to add it.<!-- /frontend --> **Waiting to pair** (the error gives a 6-digit code) → ask the user to type that code in the plugin window; it is needed once per computer.
+5. **Plugin not connected** → ask the user to run Figma → Plugins → Development → wridge.<!-- frontend --> The first time, `npx wridge plugin` shows how to add it.<!-- /frontend --> **Waiting to pair** (the error gives a 6-digit code) → ask the user to type that code in the plugin window; it is needed once per computer.
 6. **Check the file name** (`get_document_info`) before writing, and say which file you changed. (Enforced: writes are refused until a check, and again if another file gets opened.)
 <!-- app -->
 7. **Existing code project → ask `code_graph` before writing** — every session, also mid-task and for bug fixes:

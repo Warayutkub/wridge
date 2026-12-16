@@ -1,4 +1,4 @@
-// What each edition ships. The app serves everything; wridge-frontend (packages/frontend, npm) serves the
+// What each edition ships. The app serves everything; wridge (npm) (packages/frontend, npm) serves the
 // Figma tools of tools.mjs (no tools-app.mjs), these skills, and the frontend text of skills/ and AI_GUIDE.md
 // (see editionText in skills.mjs). test/editions.test.mjs checks that the frontend text never points at
 // a tool or skill this edition doesn't have.

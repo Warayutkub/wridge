@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The wridge-frontend command. Packed (dist/, see build.mjs) it runs lib/ with the skills, guide, pages and
+// The `wridge` command (npm). Packed (dist/, see build.mjs) it runs lib/ with the skills, guide, pages and
 // plugin next to it; in the repo it runs legacy-node/ with the repo's own files, for trying it out.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

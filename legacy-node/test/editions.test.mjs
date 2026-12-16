@@ -1,4 +1,4 @@
-// The wridge-frontend edition: its skills and guide must not send the AI to tools, skills or app
+// The npm edition ("frontend"): its skills and guide must not send the AI to tools, skills or app
 // screens that edition doesn't have. Mark app-only text with <!-- app -->…<!-- /app --> (and give the
 // frontend its own wording in <!-- frontend -->…<!-- /frontend --> where needed).
 import assert from "node:assert/strict";

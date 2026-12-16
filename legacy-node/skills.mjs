@@ -6,7 +6,7 @@
 //   ---
 // They are read on every request, so adding or editing a file needs no restart.
 //
-// Editions: the wridge app and the wridge-frontend npm package share these files (and AI_GUIDE.md).
+// Editions: the wridge app and the npm package `wridge` share these files (and AI_GUIDE.md).
 // Text only one edition should see sits between markers — on their own lines, or inside a line:
 //   <!-- app -->code_graph find<!-- /app --><!-- frontend -->search the project<!-- /frontend -->
 // editionText keeps the blocks of the given edition (without the markers) and drops the others.

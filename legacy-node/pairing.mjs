@@ -4,7 +4,7 @@
 // app window, never sent over the socket) into the plugin window, which then keeps a token in
 // figma.clientStorage and sends it with every hello.
 //
-// The tokens' SHA-256 hashes live in one file that the app (Rust or Node) and wridge-frontend share:
+// The tokens' SHA-256 hashes live in one file that the app (Rust or Node) and wridge (npm) share:
 // ~/.wridge/plugin-pairing.json, or WRIDGE_PAIRING_FILE. server/app/src/pairing.rs is the same in Rust.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

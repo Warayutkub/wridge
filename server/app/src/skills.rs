@@ -6,7 +6,7 @@
 //!   ---
 //! They are read on every request, so adding or editing a file needs no restart.
 //!
-//! Editions: the wridge app and the wridge-frontend npm package share these files (and AI_GUIDE.md).
+//! Editions: the wridge app and the npm package `wridge` share these files (and AI_GUIDE.md).
 //! Text only one edition should see sits between `<!-- app -->…<!-- /app -->` or
 //! `<!-- frontend -->…<!-- /frontend -->` (on their own lines, or inside a line). This server is the app:
 //! it keeps app blocks and drops frontend ones — the same cut as editionText in skills.mjs, tested on

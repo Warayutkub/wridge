@@ -75,7 +75,7 @@ const PAGES = {
   "/search.js": ["search.js", "text/javascript"],
 };
 
-// A page as the app shows it: the pages are shared with wridge-frontend, which drops their <!-- app --> parts.
+// A page as the app shows it: the pages are shared with wridge (npm), which drops their <!-- app --> parts.
 const page = (file) => editionText(readFileSync(join(WEB, file), "utf8"), "app");
 
 function codeFileCount(dir) {
@@ -97,7 +97,7 @@ const ALLOWED_ORIGINS = new Set([...[...ALLOWED_HOSTS].map((h) => `http://${h}`)
 
 const log = (...args) => console.log(`[${new Date().toLocaleTimeString("en-GB")}]`, ...args);
 
-// The plugin socket, the tools, the meta tools, profiles and the MCP server (shared with wridge-frontend).
+// The plugin socket, the tools, the meta tools, profiles and the MCP server (shared with wridge (npm)).
 const bridge = createBridge({
   httpPort: HTTP_PORT,
   version: VERSION,
