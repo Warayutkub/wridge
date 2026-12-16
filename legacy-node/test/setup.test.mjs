@@ -72,6 +72,11 @@ test("the setup page: a secret, Host and Origin checks, and only the wridge entr
   assert.equal(page.status, 200);
   assert.match(page.body, /X-Wridge-Setup/);
   assert.equal((await call(port, "GET", "/fonts/ibm-plex-mono-latin-400-normal.woff2")).status, 200);
+  // everything the page loads is served: styles, the kit, the mascot stickers, and the "done" animation + its player
+  const loads = [...page.body.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)].map((m) => m[1]);
+  assert.ok(loads.includes("/stickers/music.png") && loads.includes("/stickers/cheer.png"), loads.join(" "));
+  for (const path of [...loads, "/lottie/success.json", "/vendor/lottie.min.js"]) assert.equal((await call(port, "GET", path)).status, 200, path);
+  assert.equal((await call(port, "GET", "/stickers/nope.png")).status, 404);
   assert.equal((await call(port, "GET", "/api/state")).status, 403);
   assert.equal((await call(port, "GET", "/api/state", { secret: "x".repeat(secret.length) })).status, 403);
   assert.equal((await call(port, "GET", "/api/state", { secret, host: `evil.example:${port}` })).status, 403, "DNS rebinding");

@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { addToApp, aiApps, appState, genericSetup, installKind, installedPluginVersion, pluginDir, removeFromApp, snippetFor, userCommand } from "./install.mjs";
 
@@ -15,6 +16,14 @@ const FILES = {
   "/fonts.css": ["fonts.css", "text/css"],
   "/ui.js": ["ui.js", "text/javascript"],
 };
+
+// the mascot stickers, the "done" animation and its player (packed: web/vendor; in the repo: lottie-web)
+const ASSETS = [
+  [/^\/fonts\/([a-z0-9-]+)\.woff2$/, "fonts", "woff2", "font/woff2"],
+  [/^\/stickers\/([a-z0-9-]+)\.png$/, "stickers", "png", "image/png"],
+  [/^\/lottie\/([a-z0-9-]+)\.json$/, "lottie", "json", "application/json; charset=utf-8"],
+];
+const LOTTIE = "lottie-web/build/player/lottie.min.js";
 
 /** Opens a folder in Explorer / Finder / the file manager. */
 function openFolder(dir) {
@@ -91,12 +100,18 @@ export async function startSetup({ root, version, bin, openPage, idleMs = 30 * 6
         res.writeHead(200, { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" });
         return res.end(readFileSync(join(web, file), "utf8"));
       }
-      const font = req.method === "GET" && /^\/fonts\/([a-z0-9-]+)\.woff2$/.exec(pathname)?.[1];
-      if (font) {
-        const file = join(web, "fonts", `${font}.woff2`);
+      for (const [re, dir, ext, type] of ASSETS) {
+        const name = req.method === "GET" && re.exec(pathname)?.[1];
+        if (!name) continue;
+        const file = join(web, dir, `${name}.${ext}`);
         if (!existsSync(file)) return json(res, 404, { error: "not found" });
-        res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "max-age=86400" });
+        res.writeHead(200, { "Content-Type": type, "Cache-Control": "max-age=86400" });
         return res.end(readFileSync(file));
+      }
+      if (req.method === "GET" && pathname === "/vendor/lottie.min.js") {
+        const packed = join(web, "vendor", "lottie.min.js");
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "max-age=86400" });
+        return res.end(readFileSync(existsSync(packed) ? packed : createRequire(import.meta.url).resolve(LOTTIE)));
       }
       if (!pathname.startsWith("/api/")) return json(res, 404, { error: "not found" });
       if (!hasSecret(req)) return json(res, 403, { error: "This page's address is out of date. Run wridge setup again." });
