@@ -417,11 +417,10 @@ async fn dispatch(app: &Ctx, mut req: Req) -> anyhow::Result<Response> {
         }
         if let Some((_, file, kind)) = PAGES.iter().find(|(p, _, _)| *p == path) {
             let bytes = read_file(&app.paths.web.join(file))?;
-            return Ok(bytes_response(
-                &format!("{kind}; charset=utf-8"),
-                "no-store",
-                String::from_utf8_lossy(&bytes).into_owned().into_bytes(),
-            ));
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            // the pages are shared with wridge-frontend, which drops their <!-- app --> parts
+            let text = if *kind == "text/html" { crate::skills::edition_text(&text, "app") } else { text };
+            return Ok(bytes_response(&format!("{kind}; charset=utf-8"), "no-store", text.into_bytes()));
         }
     }
 
@@ -1132,7 +1131,7 @@ async fn dispatch(app: &Ctx, mut req: Req) -> anyhow::Result<Response> {
                     .status(StatusCode::NOT_FOUND)
                     .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
                     .header(header::CACHE_CONTROL, "no-store")
-                    .body(Body::from(String::from_utf8_lossy(&bytes).into_owned()))
+                    .body(Body::from(crate::skills::edition_text(&String::from_utf8_lossy(&bytes), "app")))
                     .unwrap());
             }
             Ok(error_json(404, "not found"))
