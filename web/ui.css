@@ -293,6 +293,9 @@ body.graph3d-dark .g3d-label.gs-current { background: #2563eb; color: #fff; }
 .side-nav { width: 240px; flex: none; height: 100vh; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 20px; padding: 16px 12px;
   background: var(--background); border-right: 1px solid var(--border); }
 .side-nav .wordmark { padding: 2px 6px; }
+/* the npm edition's tag next to the name */
+.edition-badge { margin-left: 2px; padding: 2px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary);
+  font: 600 11px/1.3 var(--mono); letter-spacing: .02em; }
 .side-groups { flex: 1; display: flex; flex-direction: column; gap: 16px; }
 .side-group { display: flex; flex-direction: column; gap: 2px; }
 .side-label { padding: 0 10px 4px; font-size: 12px; font-weight: 500; color: var(--text-faint); }
@@ -318,11 +321,12 @@ body.graph3d-dark .g3d-label.gs-current { background: #2563eb; color: #fff; }
 /* inside the wridge window: the window has the menu and the project picker */
 .embed .topbar .wordmark, .embed .topbar .nav, .embed .nav-row, .embed #picker { display: none !important; }
 .embed .topbar { background: var(--surface); }
-.side-toggle { display: none; }
+.side-toggle, .side-toggle-row { display: none; }
 @media (max-width: 760px) {
   .side-nav { position: fixed; z-index: 60; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s ease-out; }
   .shell.nav-open .side-nav { transform: none; box-shadow: var(--shadow-lg); }
   .side-toggle { display: inline-flex; padding: 4px 10px; font-size: 18px; }
+  .side-toggle-row { display: flex; align-items: center; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .side-nav { transition: none; } }
 

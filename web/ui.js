@@ -322,7 +322,9 @@
     const side = document.createElement('aside');
     side.className = 'side-nav';
     side.setAttribute('aria-label', 'Menu');
-    side.innerHTML = `<a class="wordmark" href="${FRONTEND ? '/' : '/brain'}"><span data-icon="logo"></span>wridge</a>
+    // the npm edition says so next to the name (and in the tab title), so it is never mistaken for the app
+    if (FRONTEND && !/\bnpm\b/.test(document.title)) document.title = document.title.replace(/\bwridge\b/, 'wridge npm');
+    side.innerHTML = `<a class="wordmark" href="${FRONTEND ? '/' : '/brain'}"${FRONTEND ? ' aria-label="wridge, npm edition"' : ''}><span data-icon="logo"></span>wridge${FRONTEND ? '<span class="edition-badge" title="wridge-frontend from npm">npm</span>' : ''}</a>
       <div class="side-project"></div>
       <nav class="side-groups">${NAV.map((g) => `<div class="side-group"${g.code ? ' data-code' : ''}><div class="side-label">${esc(g.label)}</div>${g.items.map(item).join('')}</div>`).join('')}</nav>
       <div class="side-foot">${item(['/skills', 'Skills'])}<a class="side-status" href="${FRONTEND ? '/' : '/app'}" title="${FRONTEND ? 'Overview' : 'Open the wridge window page'}"><span class="dot"></span><span class="txt">Checking…</span></a></div>`;
@@ -339,7 +341,14 @@
     menuBtn.setAttribute('aria-label', 'Menu');
     menuBtn.textContent = '☰';
     menuBtn.onclick = (e) => { e.stopPropagation(); wrap.classList.toggle('nav-open'); };
-    (main.querySelector('.topbar-left') ?? main).prepend(menuBtn);
+    if (FRONTEND) {
+      // the drawer hides the name, so the npm edition's tag sits next to the button there
+      const row = document.createElement('div');
+      row.className = 'side-toggle-row';
+      row.append(menuBtn);
+      row.insertAdjacentHTML('beforeend', '<span class="edition-badge" aria-hidden="true">npm</span>');
+      (main.querySelector('.topbar-left') ?? main).prepend(row);
+    } else (main.querySelector('.topbar-left') ?? main).prepend(menuBtn);
     main.addEventListener('click', () => wrap.classList.remove('nav-open'));
     // the page's own project picker moves into the menu; pages without one get a shared one
     const slot = side.querySelector('.side-project');
