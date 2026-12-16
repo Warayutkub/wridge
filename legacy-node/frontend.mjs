@@ -15,7 +15,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { createBridge } from "./bridge.mjs";
 import { FRONTEND_SKILLS } from "./editions.mjs";
-import { copyPlugin, detectProjectApps, ensurePlugin, initProject, PROJECT_APPS, pluginDir } from "./install.mjs";
+import { copyPlugin, detectProjectApps, ensurePlugin, initProject, installKind, PROJECT_APPS, pluginDir, runNpm } from "./install.mjs";
 import { startSetup } from "./setup.mjs";
 import { editionText } from "./skills.mjs";
 
@@ -43,6 +43,7 @@ Commands (installed: wridge <command>; otherwise npx @warayut/wridge <command>)
   plugin         copy the Figma plugin to ~/.wridge/figma-plugin and show how to add it
   open           open the dashboard (${DASHBOARD})
   status         is wridge running, is Figma connected
+  update         get the newest wridge (installed with npm install -g)
   mcp            the MCP server over stdio (what AI apps run; also what runs with no command)
   --version
 
@@ -469,6 +470,22 @@ export async function main(argv, { root, version, bin = process.argv[1] }) {
       const why = await s.done;
       console.log(why === "idle" ? "Closed after 30 minutes without use. Run wridge setup to open it again." : "Done. Open a new session in your AI app.");
       return;
+    }
+    case "update": {
+      const kind = installKind(bin);
+      let packed = false;
+      try {
+        packed = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).name === "@warayut/wridge";
+      } catch { /* the repo */ }
+      if (kind === "npx") return console.log("npx already runs the newest wridge each time (npx -y @warayut/wridge@latest to be sure). Restart your AI app.");
+      if (kind === "project") return console.log("This project pins wridge: npm install --save-dev --save-exact @warayut/wridge@latest, then commit package.json and package-lock.json.");
+      if (!packed) return console.log("This is wridge from its source folder; update it with git.");
+      const code = await runNpm(["install", "-g", "@warayut/wridge@latest"], process.cwd());
+      if (code !== 0) {
+        process.exitCode = code;
+        return console.error("npm couldn't update wridge (see above).");
+      }
+      return console.log("Updated. Restart your AI apps; the Figma plugin updates itself the next time wridge starts (reopen it in Figma).");
     }
     case "init":
       try {
